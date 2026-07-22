@@ -17,6 +17,7 @@ export const FORK_FEATURE_DEFAULTS = {
   resurfacing: true,
   flashcards: true,
   pinnedNotes: true,
+  templateVariables: true,
 } as const
 
 export type ForkFeatureId = keyof typeof FORK_FEATURE_DEFAULTS

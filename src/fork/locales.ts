@@ -77,6 +77,7 @@ const FORK_STRINGS = {
     'fork.pins.pin': 'Pin Note',
     'fork.pins.unpin': 'Unpin Note',
     'fork.pins.openPinned': 'Open Pinned: {title}',
+    'fork.feature.templateVariables': 'Template Variables',
   },
   'fr-FR': {
     'fork.dailyNotes.today': "Note du jour",
@@ -144,6 +145,7 @@ const FORK_STRINGS = {
     'fork.pins.pin': 'Épingler la note',
     'fork.pins.unpin': 'Désépingler la note',
     'fork.pins.openPinned': 'Ouvrir épinglée : {title}',
+    'fork.feature.templateVariables': 'Variables de template',
   },
 } as const
 

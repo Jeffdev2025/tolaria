@@ -36,6 +36,7 @@ const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
   resurfacing: 'fork.feature.resurfacing',
   flashcards: 'fork.feature.flashcards',
   pinnedNotes: 'fork.feature.pinnedNotes',
+  templateVariables: 'fork.feature.templateVariables',
 }
 
 type Translate = ReturnType<typeof createForkTranslator>

@@ -33,6 +33,9 @@ git grep -n 'FORK-ANCHOR:' -- src src-tauri | grep -v '/FORK-ANCHOR'
 | `FORK-ANCHOR:commands-import` | `src/hooks/useCommandRegistry.ts` | Imports `useForkCommands` |
 | `FORK-ANCHOR:commands-config` | `src/hooks/useCommandRegistry.ts` | Optional `fork` field on `CommandRegistryConfig` |
 | `FORK-ANCHOR:commands-build` | `src/hooks/useCommandRegistry.ts` | Calls `useForkCommands` |
+| `FORK-ANCHOR:template-variables-import` | `src/hooks/useNoteCreation.ts` | Imports `forkApplyTemplateVariables` |
+| `FORK-ANCHOR:template-variables-named` | `src/hooks/useNoteCreation.ts` | Variable pass on named-note templates |
+| `FORK-ANCHOR:template-variables-immediate` | `src/hooks/useNoteCreation.ts` | Variable pass on immediate-create templates |
 
 If a merge wipes an anchor, the fork degrades gracefully — `fork` is optional
 everywhere and `useForkCommands(undefined)` returns `[]`. Nothing crashes; the fork
@@ -47,8 +50,17 @@ commands simply stop appearing. Re-add the anchor from the table above.
 | 19 | Daily notes | `dailyNotes` | done — palette commands, no calendar heatmap yet |
 | 12 | Graph view (`src/fork/graph/`) | `graphView` | done — force canvas, filter, click-to-open |
 | 21 | Global tasks (`src/fork/tasks/`) | `globalTasks` | done — vault-wide checkboxes grouped by due date |
-| 4/5/11 | Similarity libs (`src/fork/similarity/`) | — | lib landed (TF-IDF), UI wiring next |
-| 23 | SM-2 lib (`src/fork/flashcards/`) | — | lib landed, review UI next |
+| 5 | Similar notes (`src/fork/similarity/`) | `similarNotes` | done — TF-IDF neighbours of the active note |
+| 11 | Vault audit (`src/fork/similarity/`) | `vaultAudit` | done — near-duplicates + broken wikilinks |
+| 42 | Find & replace (`src/fork/findReplace/`) | `findReplace` | done — literal/regex/whole-word, replace-all |
+| 57 | Resurfacing (`src/fork/resurface/`) | `resurfacing` | done — on-this-day, dusty notes, random note |
+| 23 | Flashcards (`src/fork/flashcards/`) | `flashcards` | done — SM-2 review, state in `_review_*` frontmatter |
+| 18 | Pinned notes (`src/fork/pins.ts`) | `pinnedNotes` | done — palette commands, cross-window store |
+| 20 | Template variables (`src/fork/templates/`) | `templateVariables` | done — `{{title}}/{{date}}/{{time}}…` on type templates |
+
+All vault-wide surfaces open from the command palette and live in `ForkSurfaces`.
+The `4` semantic-search upgrade path stays TF-IDF for now (`similarityIndex.ts`
+carries the ceiling note); swap in local embeddings without changing call sites.
 
 Flags are toggled from the command palette (`Enable/Disable <feature> (Fork)`), stored
 in `localStorage` under `tolaria-fork-feature-flags`, and synced across windows. They are

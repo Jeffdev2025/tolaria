@@ -25,6 +25,9 @@ import {
 import type { VaultOption } from '../components/status-bar/types'
 import { useCreateNoteInFolderRequests } from './noteCreationRequests'
 import { requestEditorFocus } from './useEditorFocus'
+// FORK-ANCHOR:template-variables-import — see FORK.md
+import { forkApplyTemplateVariables } from '../fork/templates/applyTemplate'
+// /FORK-ANCHOR
 
 export interface NewEntryParams {
   path: string
@@ -558,7 +561,9 @@ async function createNamedNote({
   persistResolvedEntry,
   creationPath,
 }: NoteCreationRequest): Promise<boolean> {
-  const template = resolveTemplate({ entries, typeName: type })
+  // FORK-ANCHOR:template-variables-named — see FORK.md
+  const template = forkApplyTemplateVariables(resolveTemplate({ entries, typeName: type }), title)
+  // /FORK-ANCHOR
   const defaults = resolveTypeInstanceDefaults({ entries, typeName: type })
   const plan = planNewNoteCreation({ entries, title, type, vaultPath, defaultWorkspacePath, vaults, template, defaults })
   if (plan.status === 'blocked') {
@@ -751,7 +756,9 @@ async function createNoteImmediate(deps: ImmediateCreateDeps, request: Immediate
   const untitledLabel = noteFormat === NOTE_FORMAT_SHEET ? 'Sheet' : noteType
   const slug = generateUntitledFilename(deps.entries, untitledLabel, deps.pendingSlugs)
   const title = slug_to_title(slug)
-  const template = noteFormat === NOTE_FORMAT_SHEET ? null : resolveTemplate({ entries: deps.entries, typeName: noteType })
+  // FORK-ANCHOR:template-variables-immediate — see FORK.md
+  const template = noteFormat === NOTE_FORMAT_SHEET ? null : forkApplyTemplateVariables(resolveTemplate({ entries: deps.entries, typeName: noteType }), title)
+  // /FORK-ANCHOR
   const defaults = resolveTypeInstanceDefaults({ entries: deps.entries, typeName: noteType })
   const status = null
   const creationVaultPath = resolveImmediateCreationVaultPath(deps, request)
