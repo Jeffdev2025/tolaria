@@ -37,7 +37,7 @@ export function ForkSurfaces({ entries, activePath, locale, onOpenNote, onCreate
 
   switch (surface) {
     case 'graph':
-      return <GraphDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+      return <GraphDialog entries={entries} activePath={activePath} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
     case 'tasks':
       return <TasksDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
     case 'similar':

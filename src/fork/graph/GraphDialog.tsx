@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { getTypeColor } from '../../utils/typeColors'
@@ -14,6 +15,8 @@ import { runForceLayout, type GraphPosition } from './graphLayout'
  */
 interface GraphDialogProps {
   entries: readonly VaultEntry[]
+  /** When set, the focus toggle restricts the graph to this note's neighborhood (#13). */
+  activePath?: string | null
   locale?: AppLocale
   onOpenNote: (entry: VaultEntry) => void
   onClose: () => void
@@ -45,17 +48,37 @@ interface GraphScene {
   positions: Map<string, GraphPosition>
 }
 
-function useGraphScene(entries: readonly VaultEntry[], query: string): GraphScene {
+/** Node ids within `depth` hops of `start` — the local-graph neighborhood (#13). */
+function neighborhoodIds(edges: { source: string; target: string }[], start: string, depth: number): Set<string> {
+  const reached = new Set([start])
+  let frontier = new Set([start])
+  for (let hop = 0; hop < depth; hop += 1) {
+    const next = new Set<string>()
+    for (const edge of edges) {
+      if (frontier.has(edge.source) && !reached.has(edge.target)) next.add(edge.target)
+      if (frontier.has(edge.target) && !reached.has(edge.source)) next.add(edge.source)
+    }
+    for (const id of next) reached.add(id)
+    frontier = next
+  }
+  return reached
+}
+
+function useGraphScene(entries: readonly VaultEntry[], query: string, focusPath: string | null): GraphScene {
   return useMemo(() => {
     const { nodes, edges } = buildGraphData(entries)
     const trimmed = query.trim().toLowerCase()
-    const visible = trimmed
+    let visible = trimmed
       ? nodes.filter((node) => node.title.toLowerCase().includes(trimmed) || (node.type ?? '').toLowerCase().includes(trimmed))
       : nodes
+    if (focusPath) {
+      const around = neighborhoodIds(edges, focusPath, 2)
+      visible = visible.filter((node) => around.has(node.id))
+    }
     const visibleIds = new Set(visible.map((node) => node.id))
     const visibleEdges = edges.filter((edge) => visibleIds.has(edge.source) && visibleIds.has(edge.target))
     return { nodes: visible, edges: visibleEdges, positions: runForceLayout(visible, visibleEdges, { seed: LAYOUT_SEED }) }
-  }, [entries, query])
+  }, [entries, query, focusPath])
 }
 
 function drawScene(
@@ -112,25 +135,35 @@ function drawScene(
   }
 }
 
-export function GraphDialog({ entries, locale, onOpenNote, onClose }: GraphDialogProps): React.JSX.Element {
+export function GraphDialog({ entries, activePath, locale, onOpenNote, onClose }: GraphDialogProps): React.JSX.Element {
   const t = createForkTranslator(locale)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [query, setQuery] = useState('')
+  const [focused, setFocused] = useState(false)
   const [viewport, setViewport] = useState<Viewport>({ scale: 1, offsetX: 0, offsetY: 0 })
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const dragState = useRef<{ x: number; y: number } | null>(null)
-  const scene = useGraphScene(entries, query)
+  const scene = useGraphScene(entries, query, focused ? activePath ?? null : null)
   const entryByPath = useMemo(() => new Map(entries.map((entry) => [entry.path, entry])), [entries])
 
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const parent = canvas.parentElement
-    if (parent) {
-      canvas.width = parent.clientWidth
-      canvas.height = parent.clientHeight
+    const redraw = (): void => {
+      const parent = canvas.parentElement
+      if (parent) {
+        canvas.width = parent.clientWidth
+        canvas.height = parent.clientHeight
+      }
+      drawScene(canvas, scene, viewport, hoveredId)
     }
-    drawScene(canvas, scene, viewport, hoveredId)
+    redraw()
+    // The dialog animates open, so the parent has no size on first paint —
+    // redraw whenever the container settles or the window resizes.
+    if (typeof ResizeObserver === 'undefined' || !canvas.parentElement) return
+    const observer = new ResizeObserver(redraw)
+    observer.observe(canvas.parentElement)
+    return () => observer.disconnect()
   }, [scene, viewport, hoveredId])
 
   const nodeAt = useCallback((clientX: number, clientY: number): GraphNode | null => {
@@ -186,13 +219,26 @@ export function GraphDialog({ entries, locale, onOpenNote, onClose }: GraphDialo
         <DialogHeader>
           <DialogTitle>{t('fork.graph.title')}</DialogTitle>
         </DialogHeader>
-        <Input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder={t('fork.graph.filterPlaceholder')}
-          className="max-w-xs"
-          data-testid="fork-graph-filter"
-        />
+        <div className="flex items-center gap-3">
+          <Input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('fork.graph.filterPlaceholder')}
+            className="max-w-xs"
+            data-testid="fork-graph-filter"
+          />
+          {activePath && (
+            <label htmlFor="fork-graph-focus" className="flex items-center gap-2 text-sm">
+              <Checkbox
+                id="fork-graph-focus"
+                data-testid="fork-graph-focus"
+                checked={focused}
+                onCheckedChange={(checked) => setFocused(checked === true)}
+              />
+              {t('fork.graph.focus')}
+            </label>
+          )}
+        </div>
         <div className="flex-1 min-h-0 relative">
           <canvas
             ref={canvasRef}
