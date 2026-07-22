@@ -29,7 +29,7 @@ export function sanitizeForkFlags(value: unknown): ForkFlagOverrides {
 
   const overrides: ForkFlagOverrides = {}
   for (const [key, stored] of Object.entries(value)) {
-    if (isForkFeatureId(key) && typeof stored === 'boolean') overrides[key] = stored
+    if (isForkFeatureId(key) && typeof stored === 'boolean') Reflect.set(overrides, key, stored)
   }
   return overrides
 }
@@ -45,7 +45,8 @@ export const forkFlagsStore = createCrossWindowPersistedStore<ForkFlagOverrides>
 forkFlagsStore.ensureCrossWindowSync()
 
 export function isForkFeatureEnabled(id: ForkFeatureId): boolean {
-  return forkFlagsStore.getSnapshot()[id] ?? FORK_FEATURE_DEFAULTS[id]
+  const override = Reflect.get(forkFlagsStore.getSnapshot(), id) as boolean | undefined
+  return override ?? (Reflect.get(FORK_FEATURE_DEFAULTS, id) as boolean)
 }
 
 export function setForkFeatureEnabled(id: ForkFeatureId, enabled: boolean): void {

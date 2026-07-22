@@ -87,7 +87,7 @@ function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): Comm
 
 function buildFeatureFlagCommands(t: Translate): CommandAction[] {
   return FORK_FEATURE_IDS.map((id) => {
-    const feature = t(FORK_FEATURE_LABEL_KEYS[id])
+    const feature = t(Reflect.get(FORK_FEATURE_LABEL_KEYS, id) as ForkTranslationKey)
     return {
       id: `fork-flag-${id}`,
       label: t(isForkFeatureEnabled(id) ? 'fork.flags.disable' : 'fork.flags.enable', { feature }),

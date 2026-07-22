@@ -35,12 +35,15 @@ type ForkTranslationValues = Record<string, string>
 
 function interpolate(template: string, values: ForkTranslationValues | undefined): string {
   if (!values) return template
-  return template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match)
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    (Reflect.get(values, key) as string | undefined) ?? match)
 }
 
 /** Translator for fork copy; unknown locales fall back to English. */
 export function createForkTranslator(locale: AppLocale = DEFAULT_APP_LOCALE) {
   const catalog = Reflect.get(FORK_STRINGS, locale) as Record<ForkTranslationKey, string> | undefined
-  return (key: ForkTranslationKey, values?: ForkTranslationValues): string =>
-    interpolate(catalog?.[key] ?? FORK_STRINGS[DEFAULT_APP_LOCALE][key], values)
+  return (key: ForkTranslationKey, values?: ForkTranslationValues): string => {
+    const localized = catalog ? (Reflect.get(catalog, key) as string | undefined) : undefined
+    return interpolate(localized ?? (Reflect.get(FORK_STRINGS.en, key) as string), values)
+  }
 }
