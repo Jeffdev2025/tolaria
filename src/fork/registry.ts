@@ -1,5 +1,6 @@
 import type { AppLocale } from '../lib/i18n'
 import type { CommandAction } from '../hooks/commands/types'
+import { trackEvent } from '../lib/telemetry'
 import type { VaultEntry } from '../types'
 import { DAILY_NOTE_TYPE, dailyNoteTitle, findDailyNote, shiftDailyNoteTitle } from './dailyNotes'
 import { FORK_FEATURE_IDS, isForkFeatureEnabled, toggleForkFeature, type ForkFeatureId } from './flags'
@@ -27,8 +28,12 @@ const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
 
 type Translate = ReturnType<typeof createForkTranslator>
 
-function openOrCreateDailyNote(context: ForkCommandContext, title: string): void {
+type DailyNoteOrigin = 'today' | 'previous' | 'next'
+
+function openOrCreateDailyNote(context: ForkCommandContext, title: string, origin: DailyNoteOrigin): void {
   const existing = findDailyNote(context.entries, title)
+  // Safe metadata only: which command ran and whether the note already existed.
+  trackEvent('fork_daily_note', { action: existing ? 'opened' : 'created', origin })
   if (existing) {
     context.onOpenNote(existing)
     return
@@ -44,9 +49,9 @@ function anchorDay(context: ForkCommandContext): string {
   return isDailyNote ? activeTitle : dailyNoteTitle(context.now())
 }
 
-function stepDailyNote(context: ForkCommandContext, days: number): void {
+function stepDailyNote(context: ForkCommandContext, days: number, origin: DailyNoteOrigin): void {
   const target = shiftDailyNoteTitle(anchorDay(context), days)
-  if (target) openOrCreateDailyNote(context, target)
+  if (target) openOrCreateDailyNote(context, target, origin)
 }
 
 function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): CommandAction[] {
@@ -59,7 +64,7 @@ function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): Comm
       group: 'Note',
       keywords: ['daily', 'journal', 'today', 'fork'],
       enabled: true,
-      execute: () => openOrCreateDailyNote(context, dailyNoteTitle(context.now())),
+      execute: () => openOrCreateDailyNote(context, dailyNoteTitle(context.now()), 'today'),
     },
     {
       id: 'fork-daily-previous',
@@ -67,7 +72,7 @@ function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): Comm
       group: 'Note',
       keywords: ['daily', 'journal', 'previous', 'yesterday', 'fork'],
       enabled: true,
-      execute: () => stepDailyNote(context, -1),
+      execute: () => stepDailyNote(context, -1, 'previous'),
     },
     {
       id: 'fork-daily-next',
@@ -75,7 +80,7 @@ function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): Comm
       group: 'Note',
       keywords: ['daily', 'journal', 'next', 'tomorrow', 'fork'],
       enabled: true,
-      execute: () => stepDailyNote(context, 1),
+      execute: () => stepDailyNote(context, 1, 'next'),
     },
   ]
 }

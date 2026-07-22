@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { trackEvent } from '../lib/telemetry'
 import type { VaultEntry } from '../types'
 import { DAILY_NOTE_TYPE } from './dailyNotes'
+
+vi.mock('../lib/telemetry', () => ({ trackEvent: vi.fn() }))
 import { forkFlagsStore, isForkFeatureEnabled } from './flags'
 import { buildForkCommands, type ForkCommandContext } from './registry'
 
@@ -68,6 +71,16 @@ describe('buildForkCommands — daily notes', () => {
     const ids = buildForkCommands(context()).map((command) => command.id)
 
     expect(ids).not.toContain('fork-daily-today')
+  })
+
+  it('emits one safe analytics event per daily note command', () => {
+    vi.mocked(trackEvent).mockClear()
+    run(buildForkCommands(context()), 'fork-daily-today')
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith('fork_daily_note', { action: 'created', origin: 'today' })
+
+    vi.mocked(trackEvent).mockClear()
+    run(buildForkCommands(context({ entries: [entry('2026-07-20')] })), 'fork-daily-previous')
+    expect(trackEvent).toHaveBeenCalledExactlyOnceWith('fork_daily_note', { action: 'opened', origin: 'previous' })
   })
 
   it('localizes labels', () => {
