@@ -45,6 +45,9 @@ const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
   appendStream: 'fork.feature.appendStream',
   kanbanView: 'fork.feature.kanbanView',
   tableView: 'fork.feature.tableView',
+  tagManager: 'fork.feature.tagManager',
+  vaultEvals: 'fork.feature.vaultEvals',
+  homeDashboard: 'fork.feature.homeDashboard',
 }
 
 type Translate = ReturnType<typeof createForkTranslator>
@@ -131,6 +134,9 @@ const SURFACE_COMMANDS: SurfaceCommandSpec[] = [
   { flag: 'appendStream', surface: 'append', id: 'fork-append-open', labelKey: 'fork.append.open', keywords: ['append', 'capture', 'stream', 'inbox', 'quick', 'fork'] },
   { flag: 'kanbanView', surface: 'kanban', id: 'fork-kanban-open', labelKey: 'fork.kanban.open', keywords: ['kanban', 'board', 'status', 'columns', 'fork'] },
   { flag: 'tableView', surface: 'table', id: 'fork-table-open', labelKey: 'fork.table.open', keywords: ['table', 'database', 'grid', 'sort', 'fork'] },
+  { flag: 'tagManager', surface: 'tags', id: 'fork-tags-open', labelKey: 'fork.tags.open', keywords: ['tags', 'hashtag', 'rename', 'taxonomy', 'fork'] },
+  { flag: 'vaultEvals', surface: 'evals', id: 'fork-evals-open', labelKey: 'fork.evals.open', keywords: ['evals', 'benchmark', 'search', 'quality', 'fork'] },
+  { flag: 'homeDashboard', surface: 'home', id: 'fork-home-open', labelKey: 'fork.home.open', keywords: ['home', 'dashboard', 'today', 'morning', 'fork'] },
 ]
 
 function buildSurfaceCommands(context: ForkCommandContext, t: Translate): CommandAction[] {

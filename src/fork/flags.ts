@@ -26,6 +26,9 @@ export const FORK_FEATURE_DEFAULTS = {
   appendStream: true,
   kanbanView: true,
   tableView: true,
+  tagManager: true,
+  vaultEvals: true,
+  homeDashboard: true,
 } as const
 
 export type ForkFeatureId = keyof typeof FORK_FEATURE_DEFAULTS
