@@ -38,7 +38,7 @@ export const saveNoteContent: SaveNoteContent = async (path, content) => {
   if (cached) cache.set(path, { ...cached, content })
 }
 
-async function loadOne(entry: VaultEntry, fetch: FetchNoteContent, result: Map<string, string>): Promise<void> {
+async function loadOne(entry: VaultEntry, readContent: FetchNoteContent, result: Map<string, string>): Promise<void> {
   const cached = cache.get(entry.path)
   if (cached && cached.modifiedAt === entry.modifiedAt) {
     result.set(entry.path, cached.content)
@@ -46,7 +46,7 @@ async function loadOne(entry: VaultEntry, fetch: FetchNoteContent, result: Map<s
   }
 
   try {
-    const content = await fetch(entry.path)
+    const content = await readContent(entry.path)
     cache.set(entry.path, { modifiedAt: entry.modifiedAt, content })
     result.set(entry.path, content)
   } catch (error) {
@@ -58,14 +58,19 @@ async function loadOne(entry: VaultEntry, fetch: FetchNoteContent, result: Map<s
 /** Loads the content of every entry, bounded concurrency, unreadable notes skipped. */
 export async function loadVaultContents(
   entries: readonly VaultEntry[],
-  fetch: FetchNoteContent = fetchNoteContent,
+  readContent: FetchNoteContent = fetchNoteContent,
 ): Promise<Map<string, string>> {
   const result = new Map<string, string>()
   const queue = [...entries]
 
   async function worker(): Promise<void> {
-    for (let entry = queue.shift(); entry; entry = queue.shift()) {
-      await loadOne(entry, fetch, result)
+    try {
+      for (let entry = queue.shift(); entry; entry = queue.shift()) {
+        await loadOne(entry, readContent, result)
+      }
+    } catch (error) {
+      // loadOne guards each note; this catch keeps a worker crash from rejecting the scan.
+      console.error('[fork] vault scan worker failed', error)
     }
   }
 

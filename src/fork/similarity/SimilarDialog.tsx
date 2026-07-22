@@ -37,23 +37,25 @@ function useSimilarNotes(
   useEffect(() => {
     let cancelled = false
     async function scan(): Promise<void> {
-      if (!activePath) {
-        setRows([])
-        return
+      try {
+        if (!activePath) {
+          setRows([])
+          return
+        }
+        const live = entries.filter((entry) => !entry.archived)
+        const contents = await loadVaultContents(live, fetchContent)
+        const docs = live.flatMap((entry): NoteDoc[] => {
+          const text = contents.get(entry.path)
+          return text === undefined ? [] : [{ path: entry.path, title: entry.title, text }]
+        })
+        const index = buildSimilarityIndex(docs)
+        if (!cancelled) setRows(topSimilar(index, activePath, 12))
+      } catch (error) {
+        console.error('[fork] similarity scan failed', error)
+        if (!cancelled) setRows([])
       }
-      const live = entries.filter((entry) => !entry.archived)
-      const contents = await loadVaultContents(live, fetchContent)
-      const docs = live.flatMap((entry): NoteDoc[] => {
-        const text = contents.get(entry.path)
-        return text === undefined ? [] : [{ path: entry.path, title: entry.title, text }]
-      })
-      const index = buildSimilarityIndex(docs)
-      if (!cancelled) setRows(topSimilar(index, activePath, 12))
     }
-    scan().catch((error: unknown) => {
-      console.error('[fork] similarity scan failed', error)
-      if (!cancelled) setRows([])
-    })
+    void scan()
     return () => { cancelled = true }
   }, [entries, activePath, fetchContent])
 

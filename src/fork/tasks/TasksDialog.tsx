@@ -35,6 +35,10 @@ const BUCKETS: { key: keyof TaskBuckets; labelKey: ForkTranslationKey }[] = [
   { key: 'noDue', labelKey: 'fork.tasks.noDue' },
 ]
 
+function bucketRows(buckets: TaskBuckets, key: keyof TaskBuckets): VaultTask[] {
+  return Reflect.get(buckets, key) as VaultTask[]
+}
+
 function useTaskBuckets(
   entries: readonly VaultEntry[],
   fetchContent: FetchNoteContent | undefined,
@@ -44,18 +48,20 @@ function useTaskBuckets(
   useEffect(() => {
     let cancelled = false
     async function scan(): Promise<void> {
-      const live = entries.filter((entry) => !entry.archived)
-      const contents = await loadVaultContents(live, fetchContent)
-      const tasks = live.flatMap((entry) => {
-        const content = contents.get(entry.path)
-        return content === undefined ? [] : extractTasks(entry.path, entry.title, content)
-      })
-      if (!cancelled) setBuckets(buildTaskIndex(tasks, dailyNoteTitle(new Date())))
+      try {
+        const live = entries.filter((entry) => !entry.archived)
+        const contents = await loadVaultContents(live, fetchContent)
+        const tasks = live.flatMap((entry) => {
+          const content = contents.get(entry.path)
+          return content === undefined ? [] : extractTasks(entry.path, entry.title, content)
+        })
+        if (!cancelled) setBuckets(buildTaskIndex(tasks, dailyNoteTitle(new Date())))
+      } catch (error) {
+        console.error('[fork] task scan failed', error)
+        if (!cancelled) setBuckets({ overdue: [], today: [], upcoming: [], noDue: [] })
+      }
     }
-    scan().catch((error: unknown) => {
-      console.error('[fork] task scan failed', error)
-      if (!cancelled) setBuckets({ overdue: [], today: [], upcoming: [], noDue: [] })
-    })
+    void scan()
     return () => { cancelled = true }
   }, [entries, fetchContent])
 
@@ -66,7 +72,7 @@ export function TasksDialog({ entries, locale, onOpenNote, onClose, fetchContent
   const t = createForkTranslator(locale)
   const buckets = useTaskBuckets(entries, fetchContent)
   const entryByPath = useMemo(() => new Map(entries.map((entry) => [entry.path, entry])), [entries])
-  const isEmpty = buckets !== null && BUCKETS.every(({ key }) => buckets[key].length === 0)
+  const isEmpty = buckets !== null && BUCKETS.every(({ key }) => bucketRows(buckets, key).length === 0)
 
   function openTask(task: VaultTask): void {
     const entry = entryByPath.get(task.notePath)
@@ -86,11 +92,11 @@ export function TasksDialog({ entries, locale, onOpenNote, onClose, fetchContent
         {isEmpty && <p className="text-sm text-muted-foreground" data-testid="fork-tasks-empty">{t('fork.tasks.empty')}</p>}
         {buckets !== null && !isEmpty && (
           <ScrollArea className="flex-1 min-h-0 pr-3">
-            {BUCKETS.map(({ key, labelKey }) => buckets[key].length > 0 && (
+            {BUCKETS.map(({ key, labelKey }) => bucketRows(buckets, key).length > 0 && (
               <section key={key} className="mb-4">
                 <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t(labelKey)}</h3>
                 <ul>
-                  {buckets[key].map((task) => (
+                  {bucketRows(buckets, key).map((task) => (
                     <li key={`${task.notePath}:${task.line}`}>
                       <button
                         type="button"

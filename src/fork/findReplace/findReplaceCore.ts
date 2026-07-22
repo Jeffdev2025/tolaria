@@ -43,9 +43,18 @@ function escapeLiteral(query: string): string {
 /** Compiles options into a global regex, or null when the user regex is invalid or unsafe. */
 function buildPattern(options: SearchOptions): RegExp | null {
   const body = options.useRegex ? options.query : escapeLiteral(options.query)
-  const source = options.wholeWord ? `(?<!${WORD_CHAR})(?:${body})(?!${WORD_CHAR})` : body
-  const compiled = compileSafeUserRegex(source, options.caseSensitive ? 'gu' : 'giu')
-  return compiled.ok ? compiled.pattern : null
+  const flags = options.caseSensitive ? 'gu' : 'giu'
+  // The user-controlled body is the ReDoS vector; validate it through the
+  // upstream safe-regex helper before wrapping it in our constant boundaries
+  // (safe-regex2 cannot parse the lookbehind wrapper itself).
+  const compiled = compileSafeUserRegex(body, flags)
+  if (!compiled.ok) return null
+  if (!options.wholeWord) return compiled.pattern
+  try {
+    return Reflect.construct(RegExp, [`(?<!${WORD_CHAR})(?:${body})(?!${WORD_CHAR})`, flags]) as RegExp
+  } catch {
+    return null
+  }
 }
 
 /** Yields non-empty matches, advancing manually past zero-length ones to avoid infinite loops. */

@@ -36,24 +36,26 @@ function useAuditReport(
   useEffect(() => {
     let cancelled = false
     async function scan(): Promise<void> {
-      const live = entries.filter((entry) => !entry.archived)
-      const contents = await loadVaultContents(live, fetchContent)
-      const docs = live.flatMap((entry): NoteDoc[] => {
-        const text = contents.get(entry.path)
-        return text === undefined ? [] : [{ path: entry.path, title: entry.title, text }]
-      })
-      const index = buildSimilarityIndex(docs)
-      if (!cancelled) {
-        setReport({
-          duplicates: findNearDuplicates(index, DUPLICATE_THRESHOLD),
-          broken: findBrokenWikilinks(docs),
+      try {
+        const live = entries.filter((entry) => !entry.archived)
+        const contents = await loadVaultContents(live, fetchContent)
+        const docs = live.flatMap((entry): NoteDoc[] => {
+          const text = contents.get(entry.path)
+          return text === undefined ? [] : [{ path: entry.path, title: entry.title, text }]
         })
+        const index = buildSimilarityIndex(docs)
+        if (!cancelled) {
+          setReport({
+            duplicates: findNearDuplicates(index, DUPLICATE_THRESHOLD),
+            broken: findBrokenWikilinks(docs),
+          })
+        }
+      } catch (error) {
+        console.error('[fork] vault audit failed', error)
+        if (!cancelled) setReport({ duplicates: [], broken: [] })
       }
     }
-    scan().catch((error: unknown) => {
-      console.error('[fork] vault audit failed', error)
-      if (!cancelled) setReport({ duplicates: [], broken: [] })
-    })
+    void scan()
     return () => { cancelled = true }
   }, [entries, fetchContent])
 
