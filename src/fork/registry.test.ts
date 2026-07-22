@@ -5,6 +5,7 @@ import { DAILY_NOTE_TYPE } from './dailyNotes'
 
 vi.mock('../lib/telemetry', () => ({ trackEvent: vi.fn() }))
 import { forkFlagsStore, isForkFeatureEnabled } from './flags'
+import { forkPinsStore } from './pins'
 import { buildForkCommands, type ForkCommandContext } from './registry'
 
 function entry(title: string): VaultEntry {
@@ -15,6 +16,7 @@ function context(overrides: Partial<ForkCommandContext> = {}): ForkCommandContex
   return {
     entries: [],
     activeNoteTitle: null,
+    activePath: null,
     now: () => new Date(2026, 6, 21),
     locale: 'en',
     onCreateNoteWithTitle: vi.fn(),
@@ -112,6 +114,34 @@ describe('buildForkCommands — surfaces', () => {
     forkFlagsStore.replaceSnapshot({ graphView: false })
     const ids = buildForkCommands(context()).map((command) => command.id)
     expect(ids).not.toContain('fork-graph-open')
+  })
+})
+
+describe('buildForkCommands — pinned notes', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    forkFlagsStore.replaceSnapshot({})
+    forkPinsStore.replaceSnapshot([])
+  })
+
+  it('pins the active note and lists an open command for it', () => {
+    const alpha = entry('Alpha')
+    const config = context({ entries: [alpha], activePath: alpha.path, activeNoteTitle: 'Alpha' })
+
+    run(buildForkCommands(config), 'fork-pin-toggle')
+    expect(forkPinsStore.getSnapshot()).toEqual([alpha.path])
+
+    const commands = buildForkCommands(config)
+    expect(commands.find((command) => command.id === 'fork-pin-toggle')?.label).toBe('Unpin Note')
+
+    run(commands, `fork-pin-open-${alpha.path}`)
+    expect(config.onOpenNote).toHaveBeenCalledWith(alpha)
+  })
+
+  it('skips pinned paths that no longer exist in the vault', () => {
+    forkPinsStore.replaceSnapshot(['/v/ghost.md'])
+    const ids = buildForkCommands(context()).map((command) => command.id)
+    expect(ids).not.toContain('fork-pin-open-/v/ghost.md')
   })
 })
 

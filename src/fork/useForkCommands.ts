@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { CommandAction } from '../hooks/commands/types'
 import { forkFlagsStore } from './flags'
+import { forkPinsStore } from './pins'
 import { buildForkCommands, type ForkCommandContext } from './registry'
 
 /** Fork-owned inputs the anchor in `useCommandRegistry` hands over. */
@@ -17,6 +18,7 @@ const now = (): Date => new Date()
  */
 export function useForkCommands(input: ForkCommandInput | undefined): CommandAction[] {
   useSyncExternalStore(forkFlagsStore.subscribe, forkFlagsStore.getSnapshot, forkFlagsStore.getSnapshot)
+  useSyncExternalStore(forkPinsStore.subscribe, forkPinsStore.getSnapshot, forkPinsStore.getSnapshot)
 
   return input ? buildForkCommands({ ...input, now }) : []
 }

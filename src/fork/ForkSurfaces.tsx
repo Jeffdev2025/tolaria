@@ -5,6 +5,8 @@ import { GraphDialog } from './graph/GraphDialog'
 import { TasksDialog } from './tasks/TasksDialog'
 import { SimilarDialog } from './similarity/SimilarDialog'
 import { AuditDialog } from './similarity/AuditDialog'
+import { OnThisDayDialog } from './resurface/OnThisDayDialog'
+import { FlashcardsDialog } from './flashcards/FlashcardsDialog'
 import { closeForkSurface, forkSurfaceStore } from './surfaces'
 
 /**
@@ -34,6 +36,10 @@ export function ForkSurfaces({ entries, activePath, locale, onOpenNote }: ForkSu
       return <SimilarDialog entries={entries} activePath={activePath} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
     case 'audit':
       return <AuditDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+    case 'onThisDay':
+      return <OnThisDayDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+    case 'flashcards':
+      return <FlashcardsDialog entries={entries} locale={locale} onClose={closeForkSurface} />
     default:
       return null
   }

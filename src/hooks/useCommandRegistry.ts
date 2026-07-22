@@ -320,7 +320,7 @@ export function useCommandRegistry(config: CommandRegistryConfig): import('./com
   )
   // FORK-ANCHOR:commands-build — see FORK.md
   const forkCommands = useForkCommands(
-    config.fork && { ...config.fork, entries, activeNoteTitle: activeEntry?.title ?? null, locale },
+    config.fork && { ...config.fork, entries, activeNoteTitle: activeEntry?.title ?? null, activePath: activeEntry?.path ?? null, locale },
   )
   // /FORK-ANCHOR
 

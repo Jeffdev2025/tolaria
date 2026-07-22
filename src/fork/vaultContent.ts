@@ -28,6 +28,16 @@ export const fetchNoteContent: FetchNoteContent = (path) => {
   return isTauri() ? invoke<string>('get_note_content', request) : mockInvoke<string>('get_note_content', request)
 }
 
+export type SaveNoteContent = (path: string, content: string) => Promise<void>
+
+/** Default writer; keeps the scan cache coherent with what was just written. */
+export const saveNoteContent: SaveNoteContent = async (path, content) => {
+  const request = { path, content }
+  await (isTauri() ? invoke('save_note_content', request) : mockInvoke('save_note_content', request))
+  const cached = cache.get(path)
+  if (cached) cache.set(path, { ...cached, content })
+}
+
 async function loadOne(entry: VaultEntry, fetch: FetchNoteContent, result: Map<string, string>): Promise<void> {
   const cached = cache.get(entry.path)
   if (cached && cached.modifiedAt === entry.modifiedAt) {

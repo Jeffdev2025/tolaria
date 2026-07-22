@@ -13,6 +13,10 @@ export const FORK_FEATURE_DEFAULTS = {
   globalTasks: true,
   similarNotes: true,
   vaultAudit: true,
+  findReplace: true,
+  resurfacing: true,
+  flashcards: true,
+  pinnedNotes: true,
 } as const
 
 export type ForkFeatureId = keyof typeof FORK_FEATURE_DEFAULTS

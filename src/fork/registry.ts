@@ -5,7 +5,9 @@ import type { VaultEntry } from '../types'
 import { DAILY_NOTE_TYPE, dailyNoteTitle, findDailyNote, shiftDailyNoteTitle } from './dailyNotes'
 import { FORK_FEATURE_IDS, isForkFeatureEnabled, toggleForkFeature, type ForkFeatureId } from './flags'
 import { createForkTranslator, type ForkTranslationKey } from './locales'
-import { openForkSurface } from './surfaces'
+import { forkPinsStore, isPinned, togglePin } from './pins'
+import { pickRandomNote } from './resurface/resurface'
+import { openForkSurface, type ForkSurfaceId } from './surfaces'
 
 /**
  * The fork's single command registry (fork feature #1).
@@ -16,6 +18,7 @@ import { openForkSurface } from './surfaces'
 export interface ForkCommandContext {
   entries: readonly VaultEntry[]
   activeNoteTitle: string | null
+  activePath: string | null
   /** Read at execution time, not at build time — the app stays open past midnight. */
   now: () => Date
   locale?: AppLocale
@@ -29,6 +32,10 @@ const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
   globalTasks: 'fork.feature.globalTasks',
   similarNotes: 'fork.feature.similarNotes',
   vaultAudit: 'fork.feature.vaultAudit',
+  findReplace: 'fork.feature.findReplace',
+  resurfacing: 'fork.feature.resurfacing',
+  flashcards: 'fork.feature.flashcards',
+  pinnedNotes: 'fork.feature.pinnedNotes',
 }
 
 type Translate = ReturnType<typeof createForkTranslator>
@@ -92,7 +99,7 @@ function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): Comm
 
 interface SurfaceCommandSpec {
   flag: ForkFeatureId
-  surface: 'graph' | 'tasks' | 'similar' | 'audit'
+  surface: ForkSurfaceId
   id: string
   labelKey: ForkTranslationKey
   keywords: string[]
@@ -104,6 +111,9 @@ const SURFACE_COMMANDS: SurfaceCommandSpec[] = [
   { flag: 'globalTasks', surface: 'tasks', id: 'fork-tasks-open', labelKey: 'fork.tasks.open', keywords: ['tasks', 'todo', 'checkbox', 'due', 'fork'] },
   { flag: 'similarNotes', surface: 'similar', id: 'fork-similar-open', labelKey: 'fork.similar.open', keywords: ['similar', 'related', 'suggest', 'links', 'fork'], requiresActiveNote: true },
   { flag: 'vaultAudit', surface: 'audit', id: 'fork-audit-open', labelKey: 'fork.audit.open', keywords: ['audit', 'duplicates', 'broken', 'links', 'health', 'fork'] },
+  { flag: 'findReplace', surface: 'findReplace', id: 'fork-find-replace-open', labelKey: 'fork.findReplace.open', keywords: ['find', 'replace', 'search', 'regex', 'rename', 'fork'] },
+  { flag: 'resurfacing', surface: 'onThisDay', id: 'fork-otd-open', labelKey: 'fork.otd.open', keywords: ['resurface', 'history', 'anniversary', 'past', 'fork'] },
+  { flag: 'flashcards', surface: 'flashcards', id: 'fork-cards-open', labelKey: 'fork.cards.open', keywords: ['flashcards', 'review', 'spaced', 'repetition', 'srs', 'fork'] },
 ]
 
 function buildSurfaceCommands(context: ForkCommandContext, t: Translate): CommandAction[] {
@@ -122,6 +132,54 @@ function buildSurfaceCommands(context: ForkCommandContext, t: Translate): Comman
     }))
 }
 
+function buildRandomNoteCommand(context: ForkCommandContext, t: Translate): CommandAction[] {
+  if (!isForkFeatureEnabled('resurfacing')) return []
+  return [{
+    id: 'fork-random-note',
+    label: t('fork.random.open'),
+    group: 'Navigation',
+    keywords: ['random', 'shuffle', 'discover', 'fork'],
+    enabled: context.entries.length > 0,
+    execute: () => {
+      const entry = pickRandomNote(context.entries, context.now().getTime())
+      if (entry) {
+        trackEvent('fork_random_note_opened')
+        context.onOpenNote(entry)
+      }
+    },
+  }]
+}
+
+function buildPinCommands(context: ForkCommandContext, t: Translate): CommandAction[] {
+  if (!isForkFeatureEnabled('pinnedNotes')) return []
+
+  const commands: CommandAction[] = [{
+    id: 'fork-pin-toggle',
+    label: t(context.activePath !== null && isPinned(context.activePath) ? 'fork.pins.unpin' : 'fork.pins.pin'),
+    group: 'Note',
+    keywords: ['pin', 'favorite', 'bookmark', 'fork'],
+    enabled: context.activePath !== null,
+    execute: () => {
+      if (context.activePath !== null) togglePin(context.activePath)
+    },
+  }]
+
+  const entryByPath = new Map(context.entries.map((entry) => [entry.path, entry]))
+  for (const path of forkPinsStore.getSnapshot()) {
+    const entry = entryByPath.get(path)
+    if (!entry) continue
+    commands.push({
+      id: `fork-pin-open-${path}`,
+      label: t('fork.pins.openPinned', { title: entry.title }),
+      group: 'Navigation',
+      keywords: ['pinned', 'pin', 'open', 'fork'],
+      enabled: true,
+      execute: () => context.onOpenNote(entry),
+    })
+  }
+  return commands
+}
+
 function buildFeatureFlagCommands(t: Translate): CommandAction[] {
   return FORK_FEATURE_IDS.map((id) => {
     const feature = t(Reflect.get(FORK_FEATURE_LABEL_KEYS, id) as ForkTranslationKey)
@@ -138,5 +196,11 @@ function buildFeatureFlagCommands(t: Translate): CommandAction[] {
 
 export function buildForkCommands(context: ForkCommandContext): CommandAction[] {
   const t = createForkTranslator(context.locale)
-  return [...buildDailyNoteCommands(context, t), ...buildSurfaceCommands(context, t), ...buildFeatureFlagCommands(t)]
+  return [
+    ...buildDailyNoteCommands(context, t),
+    ...buildSurfaceCommands(context, t),
+    ...buildRandomNoteCommand(context, t),
+    ...buildPinCommands(context, t),
+    ...buildFeatureFlagCommands(t),
+  ]
 }

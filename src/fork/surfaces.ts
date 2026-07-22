@@ -2,7 +2,7 @@
  * Which fork dialog is open, if any. One surface at a time — palette commands
  * open them, the host in `ForkSurfaces.tsx` renders them.
  */
-export type ForkSurfaceId = 'graph' | 'tasks' | 'findReplace' | 'similar' | 'audit'
+export type ForkSurfaceId = 'graph' | 'tasks' | 'findReplace' | 'similar' | 'audit' | 'onThisDay' | 'flashcards'
 
 type Listener = () => void
 
