@@ -138,6 +138,9 @@ interface AppCommandsConfig {
   noteListColumnsLabel?: string
   onRestoreDeletedNote?: () => void
   canRestoreDeletedNote?: boolean
+  // FORK-ANCHOR:app-commands-config — see FORK.md
+  fork?: Parameters<typeof useCommandRegistry>[0]['fork']
+  // /FORK-ANCHOR
 }
 
 type CommandRegistryConfig = Parameters<typeof useCommandRegistry>[0]
@@ -608,6 +611,9 @@ function createCommandRegistryConfig(config: AppCommandsConfig): CommandRegistry
     ...createCommandRegistryVaultConfig(config),
     ...createCommandRegistryAiConfig(config),
     ...createCommandRegistryNoteConfig(config),
+    // FORK-ANCHOR:app-commands-forward — see FORK.md
+    fork: config.fork,
+    // /FORK-ANCHOR
   }
 }
 

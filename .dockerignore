@@ -1,0 +1,13 @@
+.git
+node_modules
+**/node_modules
+dist
+dist-ssr
+src-tauri/target
+site/.vitepress/cache
+site/.vitepress/dist
+test-results
+playwright-report
+coverage
+*.log
+.env.local

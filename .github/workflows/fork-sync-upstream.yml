@@ -1,0 +1,92 @@
+name: Fork — Sync upstream
+
+# Upstream pushes dozens of commits a day straight to main. Merging daily keeps
+# each conflict small and localised on the anchors listed in FORK.md.
+on:
+  schedule:
+    - cron: '0 6 * * 1-5'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  UPSTREAM_REPO: https://github.com/refactoringhq/tolaria.git
+
+jobs:
+  sync:
+    name: Merge upstream/main into a sync branch
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure git identity
+        run: |
+          git config user.name 'fork-sync[bot]'
+          git config user.email 'fork-sync@users.noreply.github.com'
+
+      - name: Fetch upstream
+        run: |
+          git remote add upstream "$UPSTREAM_REPO" || git remote set-url upstream "$UPSTREAM_REPO"
+          git fetch upstream main
+
+      - name: Stop early when already up to date
+        id: check
+        run: |
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Tag the pre-sync state as a rollback point
+        if: steps.check.outputs.needed == 'true'
+        run: |
+          TAG="fork-pre-sync-$(date -u +%Y%m%d)"
+          git tag -f "$TAG"
+          git push -f origin "refs/tags/$TAG"
+
+      - name: Merge upstream/main
+        if: steps.check.outputs.needed == 'true'
+        id: merge
+        run: |
+          BRANCH="sync/upstream-$(date -u +%Y%m%d)"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          git checkout -B "$BRANCH"
+          if git merge --no-edit upstream/main; then
+            echo "conflicted=false" >> "$GITHUB_OUTPUT"
+          else
+            # Push the conflict markers so the PR shows exactly which anchor moved.
+            git add -A
+            git commit -m 'chore(fork): merge upstream/main (CONFLICTS — resolve before merging)'
+            echo "conflicted=true" >> "$GITHUB_OUTPUT"
+          fi
+          git push -f origin "$BRANCH"
+
+      - name: Report surviving fork anchors
+        if: steps.check.outputs.needed == 'true'
+        id: anchors
+        run: |
+          {
+            echo 'report<<ANCHORS'
+            git grep -n 'FORK-ANCHOR:' -- src src-tauri || echo 'NONE FOUND — every anchor was wiped, see FORK.md'
+            echo ANCHORS
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Open the sync pull request
+        if: steps.check.outputs.needed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.merge.outputs.branch }}
+          CONFLICTED: ${{ steps.merge.outputs.conflicted }}
+          ANCHORS: ${{ steps.anchors.outputs.report }}
+        run: |
+          TITLE="chore(fork): sync upstream/main"
+          [ "$CONFLICTED" = 'true' ] && TITLE="$TITLE — CONFLICTS"
+          BODY=$(printf 'Automated daily merge of `upstream/main`.\n\nConflicts: %s\n\nSurviving anchors (expected list in FORK.md):\n\n```\n%s\n```\n' "$CONFLICTED" "$ANCHORS")
+          gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY" \
+            || gh pr edit "$BRANCH" --title "$TITLE" --body "$BODY"

@@ -141,6 +141,9 @@ import { useAppAiWorkspaceBridge } from './hooks/useAppAiWorkspaceBridge'
 import { useAiWorkspaceWindowBridgeEvents } from './hooks/useAiWorkspaceWindowBridgeEvents'
 import { useMcpSetupDialogController } from './hooks/useMcpSetupDialogController'
 import { shouldReplaceSyncedTabEntry } from './utils/tabEntrySync'
+// FORK-ANCHOR:app-fork-import — see FORK.md
+import { useForkNoteBridge } from './fork/useForkNoteBridge'
+// /FORK-ANCHOR
 import {
   activeVaultModifiedFiles,
   aiWorkspaceWindowContextForPath,
@@ -1534,7 +1537,14 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
     void notes.handleRedo()
   }, [notes])
 
+  // FORK-ANCHOR:app-fork-bridge — see FORK.md
+  const fork = useForkNoteBridge(notes)
+  // /FORK-ANCHOR
+
   const commands = useAppCommands({
+    // FORK-ANCHOR:app-fork-forward — see FORK.md
+    fork,
+    // /FORK-ANCHOR
     activeTabPath: notes.activeTabPath, activeTabPathRef: notes.activeTabPathRef,
     entries: visibleEntries,
     visibleNotesRef,

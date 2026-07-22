@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { VaultEntry } from '../types'
+import { DAILY_NOTE_TYPE } from './dailyNotes'
+import { forkFlagsStore, isForkFeatureEnabled } from './flags'
+import { buildForkCommands, type ForkCommandContext } from './registry'
+
+function entry(title: string): VaultEntry {
+  return { path: `/vault/${title}.md`, filename: `${title}.md`, title, archived: false } as VaultEntry
+}
+
+function context(overrides: Partial<ForkCommandContext> = {}): ForkCommandContext {
+  return {
+    entries: [],
+    activeNoteTitle: null,
+    now: () => new Date(2026, 6, 21),
+    locale: 'en',
+    onCreateNoteWithTitle: vi.fn(),
+    onOpenNote: vi.fn(),
+    ...overrides,
+  }
+}
+
+function run(commands: ReturnType<typeof buildForkCommands>, id: string): void {
+  const command = commands.find((candidate) => candidate.id === id)
+  expect(command, `command ${id} is missing`).toBeDefined()
+  command?.execute()
+}
+
+describe('buildForkCommands — daily notes', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    forkFlagsStore.replaceSnapshot({})
+  })
+
+  it('creates today\'s note when it does not exist yet', () => {
+    const config = context()
+    run(buildForkCommands(config), 'fork-daily-today')
+
+    expect(config.onCreateNoteWithTitle).toHaveBeenCalledWith('2026-07-21', DAILY_NOTE_TYPE)
+    expect(config.onOpenNote).not.toHaveBeenCalled()
+  })
+
+  it('opens today\'s note instead of creating a duplicate', () => {
+    const today = entry('2026-07-21')
+    const config = context({ entries: [today] })
+    run(buildForkCommands(config), 'fork-daily-today')
+
+    expect(config.onOpenNote).toHaveBeenCalledWith(today)
+    expect(config.onCreateNoteWithTitle).not.toHaveBeenCalled()
+  })
+
+  it('steps from the active daily note, not from today', () => {
+    const config = context({ activeNoteTitle: '2026-01-01' })
+    run(buildForkCommands(config), 'fork-daily-previous')
+
+    expect(config.onCreateNoteWithTitle).toHaveBeenCalledWith('2025-12-31', DAILY_NOTE_TYPE)
+  })
+
+  it('steps from today when the active note is not a daily note', () => {
+    const config = context({ activeNoteTitle: 'Some meeting' })
+    run(buildForkCommands(config), 'fork-daily-next')
+
+    expect(config.onCreateNoteWithTitle).toHaveBeenCalledWith('2026-07-22', DAILY_NOTE_TYPE)
+  })
+
+  it('hides daily note commands when the feature flag is off', () => {
+    forkFlagsStore.replaceSnapshot({ dailyNotes: false })
+    const ids = buildForkCommands(context()).map((command) => command.id)
+
+    expect(ids).not.toContain('fork-daily-today')
+  })
+
+  it('localizes labels', () => {
+    const labels = buildForkCommands(context({ locale: 'fr-FR' })).map((command) => command.label)
+    expect(labels).toContain('Note du jour')
+  })
+})
+
+describe('buildForkCommands — feature flags', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    forkFlagsStore.replaceSnapshot({})
+  })
+
+  it('always exposes a toggle per fork feature, even when disabled', () => {
+    forkFlagsStore.replaceSnapshot({ dailyNotes: false })
+    const commands = buildForkCommands(context())
+    const toggle = commands.find((command) => command.id === 'fork-flag-dailyNotes')
+
+    expect(toggle?.label).toBe('Enable Daily Notes (Fork)')
+    toggle?.execute()
+    expect(isForkFeatureEnabled('dailyNotes')).toBe(true)
+  })
+})

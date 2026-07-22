@@ -19,6 +19,9 @@ import { extractVaultTypes } from '../utils/vaultTypes'
 import type { GitRepositoryOption } from '../utils/gitRepositories'
 import type { ImmediateCreateOptions } from './useNoteCreation'
 import type { RichEditorBlockTypeDefinition } from '../utils/richEditorBlockTypes'
+// FORK-ANCHOR:commands-import — see FORK.md
+import { useForkCommands, type ForkCommandInput } from '../fork/useForkCommands'
+// /FORK-ANCHOR
 
 // Re-export types and helpers for backward compatibility
 export type { CommandAction, CommandGroup } from './commands/types'
@@ -139,6 +142,9 @@ interface CommandRegistryConfig {
   selection?: SidebarSelection
   noteListFilter?: NoteListFilter
   onSetNoteListFilter?: (filter: NoteListFilter) => void
+  // FORK-ANCHOR:commands-config — see FORK.md
+  fork?: Pick<ForkCommandInput, 'onCreateNoteWithTitle' | 'onOpenNote'>
+  // /FORK-ANCHOR
 }
 
 function currentFolderCreateOptions(selection: SidebarSelection | undefined): ImmediateCreateOptions | undefined {
@@ -312,7 +318,14 @@ export function useCommandRegistry(config: CommandRegistryConfig): import('./com
     () => buildFilterCommands({ isSectionGroup, noteListFilter, onSetNoteListFilter }),
     [isSectionGroup, noteListFilter, onSetNoteListFilter],
   )
+  // FORK-ANCHOR:commands-build — see FORK.md
+  const forkCommands = useForkCommands(
+    config.fork && { ...config.fork, entries, activeNoteTitle: activeEntry?.title ?? null, locale },
+  )
+  // /FORK-ANCHOR
+
   const commands = useMemo(() => [
+    ...forkCommands,
     ...navigationCommands,
     ...noteCommands,
     ...gitCommands,
@@ -322,6 +335,7 @@ export function useCommandRegistry(config: CommandRegistryConfig): import('./com
     ...typeCommands,
     ...filterCommands,
   ], [
+    forkCommands,
     navigationCommands, noteCommands, gitCommands, viewCommands,
     settingsCommands, aiCommands, typeCommands, filterCommands,
   ])

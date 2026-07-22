@@ -1,0 +1,100 @@
+import type { AppLocale } from '../lib/i18n'
+import type { CommandAction } from '../hooks/commands/types'
+import type { VaultEntry } from '../types'
+import { DAILY_NOTE_TYPE, dailyNoteTitle, findDailyNote, shiftDailyNoteTitle } from './dailyNotes'
+import { FORK_FEATURE_IDS, isForkFeatureEnabled, toggleForkFeature, type ForkFeatureId } from './flags'
+import { createForkTranslator, type ForkTranslationKey } from './locales'
+
+/**
+ * The fork's single command registry (fork feature #1).
+ *
+ * Upstream is touched only by the anchors listed in FORK.md; everything the
+ * fork adds to the command palette is declared here.
+ */
+export interface ForkCommandContext {
+  entries: readonly VaultEntry[]
+  activeNoteTitle: string | null
+  /** Read at execution time, not at build time — the app stays open past midnight. */
+  now: () => Date
+  locale?: AppLocale
+  onCreateNoteWithTitle: (title: string, type: string) => void
+  onOpenNote: (entry: VaultEntry) => void
+}
+
+const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
+  dailyNotes: 'fork.feature.dailyNotes',
+}
+
+type Translate = ReturnType<typeof createForkTranslator>
+
+function openOrCreateDailyNote(context: ForkCommandContext, title: string): void {
+  const existing = findDailyNote(context.entries, title)
+  if (existing) {
+    context.onOpenNote(existing)
+    return
+  }
+
+  context.onCreateNoteWithTitle(title, DAILY_NOTE_TYPE)
+}
+
+/** The day the prev/next commands step from: the open daily note, else today. */
+function anchorDay(context: ForkCommandContext): string {
+  const activeTitle = context.activeNoteTitle
+  const isDailyNote = activeTitle !== null && shiftDailyNoteTitle(activeTitle, 0) !== null
+  return isDailyNote ? activeTitle : dailyNoteTitle(context.now())
+}
+
+function stepDailyNote(context: ForkCommandContext, days: number): void {
+  const target = shiftDailyNoteTitle(anchorDay(context), days)
+  if (target) openOrCreateDailyNote(context, target)
+}
+
+function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): CommandAction[] {
+  if (!isForkFeatureEnabled('dailyNotes')) return []
+
+  return [
+    {
+      id: 'fork-daily-today',
+      label: t('fork.dailyNotes.today'),
+      group: 'Note',
+      keywords: ['daily', 'journal', 'today', 'fork'],
+      enabled: true,
+      execute: () => openOrCreateDailyNote(context, dailyNoteTitle(context.now())),
+    },
+    {
+      id: 'fork-daily-previous',
+      label: t('fork.dailyNotes.previous'),
+      group: 'Note',
+      keywords: ['daily', 'journal', 'previous', 'yesterday', 'fork'],
+      enabled: true,
+      execute: () => stepDailyNote(context, -1),
+    },
+    {
+      id: 'fork-daily-next',
+      label: t('fork.dailyNotes.next'),
+      group: 'Note',
+      keywords: ['daily', 'journal', 'next', 'tomorrow', 'fork'],
+      enabled: true,
+      execute: () => stepDailyNote(context, 1),
+    },
+  ]
+}
+
+function buildFeatureFlagCommands(t: Translate): CommandAction[] {
+  return FORK_FEATURE_IDS.map((id) => {
+    const feature = t(FORK_FEATURE_LABEL_KEYS[id])
+    return {
+      id: `fork-flag-${id}`,
+      label: t(isForkFeatureEnabled(id) ? 'fork.flags.disable' : 'fork.flags.enable', { feature }),
+      group: 'Settings' as const,
+      keywords: ['fork', 'feature', 'flag', 'toggle'],
+      enabled: true,
+      execute: () => { toggleForkFeature(id) },
+    }
+  })
+}
+
+export function buildForkCommands(context: ForkCommandContext): CommandAction[] {
+  const t = createForkTranslator(context.locale)
+  return [...buildDailyNoteCommands(context, t), ...buildFeatureFlagCommands(t)]
+}

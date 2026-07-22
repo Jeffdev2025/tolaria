@@ -1,0 +1,24 @@
+services:
+  tolaria:
+    build: .
+    image: tolaria-fork:dev
+    # Bound to loopback on purpose: the dev server exposes read/write filesystem
+    # endpoints for the mounted vault and has no authentication.
+    ports:
+      - '127.0.0.1:5173:5173'
+    volumes:
+      # Point VAULT_DIR at your own vault to work on real notes.
+      # Default is the repo's disposable QA fixture.
+      - ${VAULT_DIR:-./demo-vault-v2}:/app/demo-vault-v2
+      # `src/mock-tauri` reports a hardcoded last-vault path outside Tauri, and the app
+      # opens that rather than the build-time default. Mounting the same vault there is
+      # what makes the container read and write real files instead of generated mock data.
+      - ${VAULT_DIR:-./demo-vault-v2}:/Users/mock/demo-vault-v2
+      # Live-reload the fork while the container runs.
+      - ./src:/app/src:ro
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:5173/').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
