@@ -43,6 +43,8 @@ const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
   habitTracking: 'fork.feature.habitTracking',
   contextPacks: 'fork.feature.contextPacks',
   appendStream: 'fork.feature.appendStream',
+  kanbanView: 'fork.feature.kanbanView',
+  tableView: 'fork.feature.tableView',
 }
 
 type Translate = ReturnType<typeof createForkTranslator>
@@ -127,6 +129,8 @@ const SURFACE_COMMANDS: SurfaceCommandSpec[] = [
   { flag: 'habitTracking', surface: 'habits', id: 'fork-habits-open', labelKey: 'fork.habits.open', keywords: ['habits', 'tracker', 'heatmap', 'streak', 'fork'] },
   { flag: 'contextPacks', surface: 'contextPacks', id: 'fork-packs-open', labelKey: 'fork.packs.open', keywords: ['context', 'pack', 'bundle', 'prompt', 'export', 'fork'] },
   { flag: 'appendStream', surface: 'append', id: 'fork-append-open', labelKey: 'fork.append.open', keywords: ['append', 'capture', 'stream', 'inbox', 'quick', 'fork'] },
+  { flag: 'kanbanView', surface: 'kanban', id: 'fork-kanban-open', labelKey: 'fork.kanban.open', keywords: ['kanban', 'board', 'status', 'columns', 'fork'] },
+  { flag: 'tableView', surface: 'table', id: 'fork-table-open', labelKey: 'fork.table.open', keywords: ['table', 'database', 'grid', 'sort', 'fork'] },
 ]
 
 function buildSurfaceCommands(context: ForkCommandContext, t: Translate): CommandAction[] {

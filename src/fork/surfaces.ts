@@ -5,6 +5,7 @@
 export type ForkSurfaceId =
   | 'graph' | 'tasks' | 'findReplace' | 'similar' | 'audit' | 'onThisDay' | 'flashcards'
   | 'calendar' | 'agentLint' | 'digest' | 'habits' | 'contextPacks' | 'append'
+  | 'kanban' | 'table'
 
 type Listener = () => void
 

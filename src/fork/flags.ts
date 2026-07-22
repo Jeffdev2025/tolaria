@@ -24,6 +24,8 @@ export const FORK_FEATURE_DEFAULTS = {
   habitTracking: true,
   contextPacks: true,
   appendStream: true,
+  kanbanView: true,
+  tableView: true,
 } as const
 
 export type ForkFeatureId = keyof typeof FORK_FEATURE_DEFAULTS

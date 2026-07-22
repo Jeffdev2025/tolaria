@@ -102,6 +102,12 @@ const FORK_STRINGS = {
     'fork.append.open': 'Append to Stream',
     'fork.append.title': 'Stream',
     'fork.append.empty': 'The stream is empty.',
+    'fork.feature.kanbanView': 'Kanban Board',
+    'fork.feature.tableView': 'Table View',
+    'fork.kanban.open': 'Open Kanban Board',
+    'fork.kanban.title': 'Kanban',
+    'fork.table.open': 'Open Table View',
+    'fork.table.title': 'All Notes Table',
   },
   'fr-FR': {
     'fork.dailyNotes.today': "Note du jour",
@@ -194,6 +200,12 @@ const FORK_STRINGS = {
     'fork.append.open': 'Ajouter au flux',
     'fork.append.title': 'Flux',
     'fork.append.empty': 'Le flux est vide.',
+    'fork.feature.kanbanView': 'Vue kanban',
+    'fork.feature.tableView': 'Vue tableau',
+    'fork.kanban.open': 'Ouvrir le kanban',
+    'fork.kanban.title': 'Kanban',
+    'fork.table.open': 'Ouvrir la vue tableau',
+    'fork.table.title': 'Tableau des notes',
   },
 } as const
 

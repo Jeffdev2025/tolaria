@@ -14,6 +14,8 @@ import { DigestDialog } from './digest/DigestDialog'
 import { ContextPacksDialog } from './contextPacks/ContextPacksDialog'
 import { AppendDialog } from './append/AppendDialog'
 import { HabitsDialog } from './habits/HabitsDialog'
+import { KanbanDialog } from './kanban/KanbanDialog'
+import { TableDialog } from './table/TableDialog'
 import { closeForkSurface, forkSurfaceStore } from './surfaces'
 
 /**
@@ -62,6 +64,10 @@ export function ForkSurfaces({ entries, activePath, locale, onOpenNote, onCreate
       return <AppendDialog entries={entries} locale={locale} onCreateNoteWithTitle={onCreateNoteWithTitle} onClose={closeForkSurface} />
     case 'habits':
       return <HabitsDialog entries={entries} locale={locale} onClose={closeForkSurface} />
+    case 'kanban':
+      return <KanbanDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+    case 'table':
+      return <TableDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
     default:
       return null
   }
