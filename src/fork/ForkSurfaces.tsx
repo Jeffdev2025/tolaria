@@ -7,6 +7,7 @@ import { SimilarDialog } from './similarity/SimilarDialog'
 import { AuditDialog } from './similarity/AuditDialog'
 import { OnThisDayDialog } from './resurface/OnThisDayDialog'
 import { FlashcardsDialog } from './flashcards/FlashcardsDialog'
+import { FindReplaceDialog } from './findReplace/FindReplaceDialog'
 import { closeForkSurface, forkSurfaceStore } from './surfaces'
 
 /**
@@ -40,6 +41,8 @@ export function ForkSurfaces({ entries, activePath, locale, onOpenNote }: ForkSu
       return <OnThisDayDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
     case 'flashcards':
       return <FlashcardsDialog entries={entries} locale={locale} onClose={closeForkSurface} />
+    case 'findReplace':
+      return <FindReplaceDialog entries={entries} locale={locale} onClose={closeForkSurface} />
     default:
       return null
   }
