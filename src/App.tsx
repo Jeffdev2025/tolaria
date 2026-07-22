@@ -143,6 +143,7 @@ import { useMcpSetupDialogController } from './hooks/useMcpSetupDialogController
 import { shouldReplaceSyncedTabEntry } from './utils/tabEntrySync'
 // FORK-ANCHOR:app-fork-import — see FORK.md
 import { useForkNoteBridge } from './fork/useForkNoteBridge'
+import { ForkSurfaces } from './fork/ForkSurfaces'
 // /FORK-ANCHOR
 import {
   activeVaultModifiedFiles,
@@ -1857,6 +1858,9 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
           />
         ) : null}
         <GitSetupDialog open={gitFeaturesEnabled && shouldShowGitSetupDialog} onInitGit={handleInitGitRepo} onDismiss={dismissGitSetupDialog} onNeverForVault={neverForVaultGitSetupDialog} />
+        {/* FORK-ANCHOR:app-fork-surfaces — see FORK.md */}
+        <ForkSurfaces entries={visibleEntries} locale={appLocale} onOpenNote={fork.onOpenNote} />
+        {/* /FORK-ANCHOR */}
         <DeleteProgressNotice count={deleteActions.pendingDeleteCount} />
         <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />
         <QuickOpenPalette open={dialogs.showQuickOpen} entries={visibleEntries} isLoading={vault.isLoading} onSelect={notes.handleSelectNote} onCreateNote={(title) => notes.handleCreateNote(title, 'Note', 'quick_open')} onClose={dialogs.closeQuickOpen} locale={appLocale} />

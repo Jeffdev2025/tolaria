@@ -9,6 +9,8 @@ import { createCrossWindowPersistedStore } from '../lib/crossWindowPersistedStor
  */
 export const FORK_FEATURE_DEFAULTS = {
   dailyNotes: true,
+  graphView: true,
+  globalTasks: true,
 } as const
 
 export type ForkFeatureId = keyof typeof FORK_FEATURE_DEFAULTS

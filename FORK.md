@@ -24,9 +24,10 @@ git grep -n 'FORK-ANCHOR:' -- src src-tauri | grep -v '/FORK-ANCHOR'
 
 | Marker | File | What it does |
 |---|---|---|
-| `FORK-ANCHOR:app-fork-import` | `src/App.tsx` | Imports `useForkNoteBridge` |
+| `FORK-ANCHOR:app-fork-import` | `src/App.tsx` | Imports `useForkNoteBridge` + `ForkSurfaces` |
 | `FORK-ANCHOR:app-fork-bridge` | `src/App.tsx` | Builds the fork's note-action bridge |
 | `FORK-ANCHOR:app-fork-forward` | `src/App.tsx` | Passes `fork` into `useAppCommands` |
+| `FORK-ANCHOR:app-fork-surfaces` | `src/App.tsx` | Mounts `<ForkSurfaces>` (fork dialogs) |
 | `FORK-ANCHOR:app-commands-config` | `src/hooks/useAppCommands.ts` | Optional `fork` field on `AppCommandsConfig` |
 | `FORK-ANCHOR:app-commands-forward` | `src/hooks/useAppCommands.ts` | Forwards `fork` to `useCommandRegistry` |
 | `FORK-ANCHOR:commands-import` | `src/hooks/useCommandRegistry.ts` | Imports `useForkCommands` |
@@ -44,6 +45,10 @@ commands simply stop appearing. Re-add the anchor from the table above.
 | 1 | Extension layer (`src/fork/registry.ts`) | — | done |
 | 2 | Local feature flags | — | done |
 | 19 | Daily notes | `dailyNotes` | done — palette commands, no calendar heatmap yet |
+| 12 | Graph view (`src/fork/graph/`) | `graphView` | done — force canvas, filter, click-to-open |
+| 21 | Global tasks (`src/fork/tasks/`) | `globalTasks` | done — vault-wide checkboxes grouped by due date |
+| 4/5/11 | Similarity libs (`src/fork/similarity/`) | — | lib landed (TF-IDF), UI wiring next |
+| 23 | SM-2 lib (`src/fork/flashcards/`) | — | lib landed, review UI next |
 
 Flags are toggled from the command palette (`Enable/Disable <feature> (Fork)`), stored
 in `localStorage` under `tolaria-fork-feature-flags`, and synced across windows. They are

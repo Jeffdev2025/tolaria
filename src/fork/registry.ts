@@ -5,6 +5,7 @@ import type { VaultEntry } from '../types'
 import { DAILY_NOTE_TYPE, dailyNoteTitle, findDailyNote, shiftDailyNoteTitle } from './dailyNotes'
 import { FORK_FEATURE_IDS, isForkFeatureEnabled, toggleForkFeature, type ForkFeatureId } from './flags'
 import { createForkTranslator, type ForkTranslationKey } from './locales'
+import { openForkSurface } from './surfaces'
 
 /**
  * The fork's single command registry (fork feature #1).
@@ -24,6 +25,8 @@ export interface ForkCommandContext {
 
 const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
   dailyNotes: 'fork.feature.dailyNotes',
+  graphView: 'fork.feature.graphView',
+  globalTasks: 'fork.feature.globalTasks',
 }
 
 type Translate = ReturnType<typeof createForkTranslator>
@@ -85,6 +88,37 @@ function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): Comm
   ]
 }
 
+function buildSurfaceCommands(t: Translate): CommandAction[] {
+  const commands: CommandAction[] = []
+  if (isForkFeatureEnabled('graphView')) {
+    commands.push({
+      id: 'fork-graph-open',
+      label: t('fork.graph.open'),
+      group: 'View',
+      keywords: ['graph', 'network', 'links', 'visualize', 'fork'],
+      enabled: true,
+      execute: () => {
+        trackEvent('fork_graph_opened')
+        openForkSurface('graph')
+      },
+    })
+  }
+  if (isForkFeatureEnabled('globalTasks')) {
+    commands.push({
+      id: 'fork-tasks-open',
+      label: t('fork.tasks.open'),
+      group: 'View',
+      keywords: ['tasks', 'todo', 'checkbox', 'due', 'fork'],
+      enabled: true,
+      execute: () => {
+        trackEvent('fork_tasks_opened')
+        openForkSurface('tasks')
+      },
+    })
+  }
+  return commands
+}
+
 function buildFeatureFlagCommands(t: Translate): CommandAction[] {
   return FORK_FEATURE_IDS.map((id) => {
     const feature = t(Reflect.get(FORK_FEATURE_LABEL_KEYS, id) as ForkTranslationKey)
@@ -101,5 +135,5 @@ function buildFeatureFlagCommands(t: Translate): CommandAction[] {
 
 export function buildForkCommands(context: ForkCommandContext): CommandAction[] {
   const t = createForkTranslator(context.locale)
-  return [...buildDailyNoteCommands(context, t), ...buildFeatureFlagCommands(t)]
+  return [...buildDailyNoteCommands(context, t), ...buildSurfaceCommands(t), ...buildFeatureFlagCommands(t)]
 }
