@@ -1,5 +1,5 @@
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ForkDialog } from '../components/ForkDialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { createForkTranslator } from '../locales'
@@ -53,37 +53,32 @@ export function OnThisDayDialog({ entries, locale, onOpenNote, onClose, today }:
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-lg h-[60vh] flex flex-col" data-testid="fork-otd-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.otd.title')}</DialogTitle>
-        </DialogHeader>
-        {isEmpty && <p className="text-sm text-muted-foreground" data-testid="fork-otd-empty">{t('fork.otd.empty')}</p>}
-        {!isEmpty && (
-          <ScrollArea className="flex-1 min-h-0 pr-3">
-            {groups.length > 0 && (
-              <section className="mb-4" data-testid="fork-otd-groups">
-                {groups.map((group) => (
-                  <div key={group.yearsAgo} className="mb-2">
-                    <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{groupHeader(group.yearsAgo)}</h3>
-                    <ul>
-                      {group.entries.map((entry) => <NoteRow key={entry.path} entry={entry} onOpen={open} />)}
-                    </ul>
-                  </div>
-                ))}
-              </section>
-            )}
-            {stale.length > 0 && (
-              <section className="mb-4" data-testid="fork-otd-stale">
-                <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t('fork.otd.stale')}</h3>
-                <ul>
-                  {stale.map((entry) => <NoteRow key={entry.path} entry={entry} onOpen={open} />)}
-                </ul>
-              </section>
-            )}
-          </ScrollArea>
-        )}
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t('fork.otd.title')} size="md" testId="fork-otd-dialog" onClose={onClose}>
+      {isEmpty && <p className="text-sm text-muted-foreground" data-testid="fork-otd-empty">{t('fork.otd.empty')}</p>}
+      {!isEmpty && (
+        <ScrollArea className="flex-1 min-h-0 pr-3">
+          {groups.length > 0 && (
+            <section className="mb-4" data-testid="fork-otd-groups">
+              {groups.map((group) => (
+                <div key={group.yearsAgo} className="mb-2">
+                  <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{groupHeader(group.yearsAgo)}</h3>
+                  <ul>
+                    {group.entries.map((entry) => <NoteRow key={entry.path} entry={entry} onOpen={open} />)}
+                  </ul>
+                </div>
+              ))}
+            </section>
+          )}
+          {stale.length > 0 && (
+            <section className="mb-4" data-testid="fork-otd-stale">
+              <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t('fork.otd.stale')}</h3>
+              <ul>
+                {stale.map((entry) => <NoteRow key={entry.path} entry={entry} onOpen={open} />)}
+              </ul>
+            </section>
+          )}
+        </ScrollArea>
+      )}
+    </ForkDialog>
   )
 }

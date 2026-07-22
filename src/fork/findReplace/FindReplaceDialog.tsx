@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
+import { ForkDialog } from '../components/ForkDialog'
 import { createForkTranslator, type ForkTranslationKey } from '../locales'
 import { loadVaultContents, saveNoteContent, type FetchNoteContent, type SaveNoteContent } from '../vaultContent'
 import {
@@ -213,11 +213,7 @@ export function FindReplaceDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-fr-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.findReplace.title')}</DialogTitle>
-        </DialogHeader>
+    <ForkDialog title={t('fork.findReplace.title')} size="xl" testId="fork-fr-dialog" onClose={onClose}>
         <div className="flex flex-col gap-2">
           <Input
             data-testid="fork-fr-search"
@@ -292,7 +288,6 @@ export function FindReplaceDialog({
             </ScrollArea>
           </>
         )}
-      </DialogContent>
-    </Dialog>
+    </ForkDialog>
   )
 }

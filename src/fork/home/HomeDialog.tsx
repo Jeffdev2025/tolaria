@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
+import { Button } from '@/components/ui/button'
+import { ForkDialog } from '../components/ForkDialog'
 import { DAILY_NOTE_TYPE, dailyNoteTitle, findDailyNote } from '../dailyNotes'
-import { createForkTranslator } from '../locales'
+import { isForkFeatureEnabled, type ForkFeatureId } from '../flags'
+import { createForkTranslator, type ForkTranslationKey } from '../locales'
 import { onThisDay, staleNotes } from '../resurface/resurface'
+import { openForkSurface, type ForkSurfaceId } from '../surfaces'
 import { buildTaskIndex, extractTasks, type VaultTask } from '../tasks/taskIndex'
 import { loadVaultContents, type FetchNoteContent } from '../vaultContent'
 
@@ -28,6 +31,25 @@ interface HomeDialogProps {
 const MAX_TASK_ROWS = 8
 const MAX_ENTRY_ROWS = 5
 const STALE_AFTER_DAYS = 180
+
+/** The feature tiles the dashboard offers as one-click entry points. */
+const LAUNCH_TILES: { flag: ForkFeatureId; surface: ForkSurfaceId; labelKey: ForkTranslationKey }[] = [
+  { flag: 'graphView', surface: 'graph', labelKey: 'fork.feature.graphView' },
+  { flag: 'globalTasks', surface: 'tasks', labelKey: 'fork.feature.globalTasks' },
+  { flag: 'calendarView', surface: 'calendar', labelKey: 'fork.feature.calendarView' },
+  { flag: 'kanbanView', surface: 'kanban', labelKey: 'fork.feature.kanbanView' },
+  { flag: 'tableView', surface: 'table', labelKey: 'fork.feature.tableView' },
+  { flag: 'findReplace', surface: 'findReplace', labelKey: 'fork.feature.findReplace' },
+  { flag: 'tagManager', surface: 'tags', labelKey: 'fork.feature.tagManager' },
+  { flag: 'habitTracking', surface: 'habits', labelKey: 'fork.feature.habitTracking' },
+  { flag: 'flashcards', surface: 'flashcards', labelKey: 'fork.feature.flashcards' },
+  { flag: 'weeklyDigest', surface: 'digest', labelKey: 'fork.feature.weeklyDigest' },
+  { flag: 'vaultAudit', surface: 'audit', labelKey: 'fork.feature.vaultAudit' },
+  { flag: 'contextPacks', surface: 'contextPacks', labelKey: 'fork.feature.contextPacks' },
+  { flag: 'appendStream', surface: 'append', labelKey: 'fork.feature.appendStream' },
+  { flag: 'agentLint', surface: 'agentLint', labelKey: 'fork.feature.agentLint' },
+  { flag: 'vaultEvals', surface: 'evals', labelKey: 'fork.feature.vaultEvals' },
+]
 
 // ponytail: fork-only section headers stay plain English; move them into
 // locales.ts if the fork ever localizes the dashboard.
@@ -163,23 +185,35 @@ export function HomeDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-xl h-[70vh] flex flex-col" data-testid="fork-home-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.home.title')}</DialogTitle>
-        </DialogHeader>
-        <ScrollArea className="flex-1 min-h-0 pr-3">
-          <section data-testid="fork-home-daily" className="mb-4">
-            <h3 className={HEADING_CLASS}>Daily note</h3>
-            <button type="button" onClick={openOrCreateDaily} className={ROW_CLASS}>
-              {existingDaily ? todayIso : "Create today's note"}
-            </button>
-          </section>
-          <TaskSection tasks={tasks} onOpenTask={openTask} />
-          <EntrySection testId="fork-home-otd" title="On this day" rows={onThisDayRows} onOpen={openEntry} />
-          <EntrySection testId="fork-home-stale" title="Dusty notes" rows={staleRows} onOpen={openEntry} />
-        </ScrollArea>
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t('fork.home.title')} size="lg" testId="fork-home-dialog" onClose={onClose}>
+      <ScrollArea className="flex-1 min-h-0 pr-3">
+        <section data-testid="fork-home-launch" className="mb-4">
+          <h3 className={HEADING_CLASS}>Fork features</h3>
+          <div className="grid grid-cols-3 gap-2">
+            {LAUNCH_TILES.filter((tile) => isForkFeatureEnabled(tile.flag)).map((tile) => (
+              <Button
+                key={tile.surface}
+                variant="outline"
+                size="sm"
+                data-testid={`fork-home-launch-${tile.surface}`}
+                onClick={() => openForkSurface(tile.surface)}
+                className="justify-start text-xs h-8"
+              >
+                {t(tile.labelKey)}
+              </Button>
+            ))}
+          </div>
+        </section>
+        <section data-testid="fork-home-daily" className="mb-4">
+          <h3 className={HEADING_CLASS}>Daily note</h3>
+          <button type="button" onClick={openOrCreateDaily} className={ROW_CLASS}>
+            {existingDaily ? todayIso : "Create today's note"}
+          </button>
+        </section>
+        <TaskSection tasks={tasks} onOpenTask={openTask} />
+        <EntrySection testId="fork-home-otd" title="On this day" rows={onThisDayRows} onOpen={openEntry} />
+        <EntrySection testId="fork-home-stale" title="Dusty notes" rows={staleRows} onOpen={openEntry} />
+      </ScrollArea>
+    </ForkDialog>
   )
 }

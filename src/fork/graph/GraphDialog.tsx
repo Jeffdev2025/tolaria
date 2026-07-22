@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { ForkDialog } from '../components/ForkDialog'
 import { getTypeColor } from '../../utils/typeColors'
 import type { VaultEntry } from '../../types'
 import { createForkTranslator } from '../locales'
@@ -166,7 +166,10 @@ export function GraphDialog({ entries, activePath, locale, onOpenNote, onClose }
     return () => observer.disconnect()
   }, [scene, viewport, hoveredId])
 
-  const nodeAt = useCallback((clientX: number, clientY: number): GraphNode | null => {
+  // Plain functions: the React Compiler memoizes these, and it cannot preserve a
+  // manual useCallback whose chain depends on `viewport` (which changes on every
+  // drag) plus a mutated ref.
+  const nodeAt = (clientX: number, clientY: number): GraphNode | null => {
     const canvas = canvasRef.current
     if (!canvas) return null
     const rect = canvas.getBoundingClientRect()
@@ -185,9 +188,9 @@ export function GraphDialog({ entries, activePath, locale, onOpenNote, onClose }
       }
     }
     return best
-  }, [scene, viewport])
+  }
 
-  const handleClick = useCallback((event: React.MouseEvent) => {
+  const handleClick = (event: React.MouseEvent): void => {
     const node = nodeAt(event.clientX, event.clientY)
     if (!node) return
     const entry = entryByPath.get(node.id)
@@ -195,9 +198,9 @@ export function GraphDialog({ entries, activePath, locale, onOpenNote, onClose }
       onOpenNote(entry)
       onClose()
     }
-  }, [nodeAt, entryByPath, onOpenNote, onClose])
+  }
 
-  const handleMouseMove = useCallback((event: React.MouseEvent) => {
+  const handleMouseMove = (event: React.MouseEvent): void => {
     if (dragState.current) {
       const dx = event.clientX - dragState.current.x
       const dy = event.clientY - dragState.current.y
@@ -206,56 +209,54 @@ export function GraphDialog({ entries, activePath, locale, onOpenNote, onClose }
       return
     }
     setHoveredId(nodeAt(event.clientX, event.clientY)?.id ?? null)
-  }, [nodeAt])
+  }
 
-  const handleWheel = useCallback((event: React.WheelEvent) => {
+  const handleWheel = (event: React.WheelEvent): void => {
     const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1
     setViewport((v) => ({ ...v, scale: Math.min(Math.max(v.scale * factor, 0.3), 6) }))
-  }, [])
+  }
+
+  const toolbar = (
+    <div className="flex items-center gap-3">
+      <Input
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder={t('fork.graph.filterPlaceholder')}
+        className="max-w-xs"
+        data-testid="fork-graph-filter"
+      />
+      {activePath && (
+        <label htmlFor="fork-graph-focus" className="flex items-center gap-2 text-sm">
+          <Checkbox
+            id="fork-graph-focus"
+            data-testid="fork-graph-focus"
+            checked={focused}
+            onCheckedChange={(checked) => setFocused(checked === true)}
+          />
+          {t('fork.graph.focus')}
+        </label>
+      )}
+      <p className="text-xs text-muted-foreground ml-auto">
+        {t('fork.graph.stats', { notes: String(scene.nodes.length), links: String(scene.edges.length) })}
+      </p>
+    </div>
+  )
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-[90vw] w-[90vw] h-[85vh] flex flex-col" data-testid="fork-graph-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.graph.title')}</DialogTitle>
-        </DialogHeader>
-        <div className="flex items-center gap-3">
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('fork.graph.filterPlaceholder')}
-            className="max-w-xs"
-            data-testid="fork-graph-filter"
-          />
-          {activePath && (
-            <label htmlFor="fork-graph-focus" className="flex items-center gap-2 text-sm">
-              <Checkbox
-                id="fork-graph-focus"
-                data-testid="fork-graph-focus"
-                checked={focused}
-                onCheckedChange={(checked) => setFocused(checked === true)}
-              />
-              {t('fork.graph.focus')}
-            </label>
-          )}
-        </div>
-        <div className="flex-1 min-h-0 relative">
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 cursor-pointer"
-            data-testid="fork-graph-canvas"
-            onClick={handleClick}
-            onMouseMove={handleMouseMove}
-            onMouseDown={(event) => { dragState.current = { x: event.clientX, y: event.clientY } }}
-            onMouseUp={() => { dragState.current = null }}
-            onMouseLeave={() => { dragState.current = null; setHoveredId(null) }}
-            onWheel={handleWheel}
-          />
-        </div>
-        <p className="text-xs text-muted-foreground">
-          {t('fork.graph.stats', { notes: String(scene.nodes.length), links: String(scene.edges.length) })}
-        </p>
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t('fork.graph.title')} size="wide" testId="fork-graph-dialog" onClose={onClose} toolbar={toolbar}>
+      <div className="flex-1 min-h-0 relative">
+        <canvas
+          ref={canvasRef}
+          className="absolute inset-0 cursor-pointer"
+          data-testid="fork-graph-canvas"
+          onClick={handleClick}
+          onMouseMove={handleMouseMove}
+          onMouseDown={(event) => { dragState.current = { x: event.clientX, y: event.clientY } }}
+          onMouseUp={() => { dragState.current = null }}
+          onMouseLeave={() => { dragState.current = null; setHoveredId(null) }}
+          onWheel={handleWheel}
+        />
+      </div>
+    </ForkDialog>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ForkDialog } from '../components/ForkDialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { createForkTranslator } from '../locales'
@@ -97,36 +97,31 @@ export function KanbanDialog(
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-[90vw] w-[90vw] h-[80vh] flex flex-col" data-testid="fork-kanban-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.kanban.title')}</DialogTitle>
-        </DialogHeader>
-        <div className="flex gap-3 overflow-x-auto flex-1 min-h-0">
-          {columns.map((status, colIndex) => {
-            const cards = groups.get(status) ?? []
-            return (
-              <section key={status} data-testid={`fork-kanban-col-${status}`} className="w-64 shrink-0 flex flex-col min-h-0">
-                <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-2">
-                  {status} <span className="font-normal">({cards.length})</span>
-                </h3>
-                <ScrollArea className="flex-1 min-h-0 pr-2">
-                  {cards.map((card) => (
-                    <KanbanCard
-                      key={card.path}
-                      card={card}
-                      atStart={colIndex === 0}
-                      atEnd={colIndex === columns.length - 1}
-                      onOpen={openCard}
-                      onMove={(row, direction) => { void move(row, direction) }}
-                    />
-                  ))}
-                </ScrollArea>
-              </section>
-            )
-          })}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t('fork.kanban.title')} size="wide" testId="fork-kanban-dialog" onClose={onClose}>
+      <div className="flex gap-3 overflow-x-auto flex-1 min-h-0">
+        {columns.map((status, colIndex) => {
+          const cards = groups.get(status) ?? []
+          return (
+            <section key={status} data-testid={`fork-kanban-col-${status}`} className="w-72 shrink-0 flex flex-col min-h-0 rounded-lg bg-muted/40 p-2">
+              <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-2 px-1">
+                {status} <span className="font-normal">({cards.length})</span>
+              </h3>
+              <ScrollArea className="flex-1 min-h-0 pr-1">
+                {cards.map((card) => (
+                  <KanbanCard
+                    key={card.path}
+                    card={card}
+                    atStart={colIndex === 0}
+                    atEnd={colIndex === columns.length - 1}
+                    onOpen={openCard}
+                    onMove={(row, direction) => { void move(row, direction) }}
+                  />
+                ))}
+              </ScrollArea>
+            </section>
+          )
+        })}
+      </div>
+    </ForkDialog>
   )
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ForkDialog } from '../components/ForkDialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { createForkTranslator } from '../locales'
@@ -76,34 +76,29 @@ export function SimilarDialog({ entries, activePath, locale, onOpenNote, onClose
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-lg h-[60vh] flex flex-col" data-testid="fork-similar-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.similar.title')}</DialogTitle>
-        </DialogHeader>
-        {rows === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
-        {rows !== null && rows.length === 0 && (
-          <p className="text-sm text-muted-foreground" data-testid="fork-similar-empty">{t('fork.similar.empty')}</p>
-        )}
-        {rows !== null && rows.length > 0 && (
-          <ScrollArea className="flex-1 min-h-0 pr-3">
-            <ul>
-              {rows.map((row) => (
-                <li key={row.path}>
-                  <button
-                    type="button"
-                    onClick={() => open(row)}
-                    className="w-full text-left text-sm py-1.5 px-2 rounded hover:bg-accent flex items-baseline gap-2"
-                  >
-                    <span className="flex-1">{row.title}</span>
-                    <span className="text-xs text-muted-foreground shrink-0">{Math.round(row.score * 100)}%</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </ScrollArea>
-        )}
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t('fork.similar.title')} size="md" testId="fork-similar-dialog" onClose={onClose}>
+      {rows === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
+      {rows !== null && rows.length === 0 && (
+        <p className="text-sm text-muted-foreground" data-testid="fork-similar-empty">{t('fork.similar.empty')}</p>
+      )}
+      {rows !== null && rows.length > 0 && (
+        <ScrollArea className="flex-1 min-h-0 pr-3">
+          <ul>
+            {rows.map((row) => (
+              <li key={row.path}>
+                <button
+                  type="button"
+                  onClick={() => open(row)}
+                  className="w-full text-left text-sm py-1.5 px-2 rounded hover:bg-accent flex items-baseline gap-2"
+                >
+                  <span className="flex-1">{row.title}</span>
+                  <span className="text-xs text-muted-foreground shrink-0">{Math.round(row.score * 100)}%</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </ScrollArea>
+      )}
+    </ForkDialog>
   )
 }

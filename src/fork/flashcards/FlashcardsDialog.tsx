@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { dailyNoteTitle } from '../dailyNotes'
 import { createForkTranslator, type ForkTranslationKey } from '../locales'
 import { loadVaultContents, saveNoteContent, type FetchNoteContent, type SaveNoteContent } from '../vaultContent'
+import { ForkDialog } from '../components/ForkDialog'
 import { dueFlashcards, patchReviewFrontmatter, type Flashcard } from './flashcardNotes'
 import { initialReviewState, review, type ReviewGrade } from './sm2'
 
@@ -80,38 +80,33 @@ export function FlashcardsDialog({ entries, locale, onClose, fetchContent, saveC
   const remaining = queue ? queue.cards.length - position : 0
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-lg flex flex-col gap-4" data-testid="fork-cards-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.cards.title')}</DialogTitle>
-        </DialogHeader>
-        {queue === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
-        {queue !== null && !card && (
-          <p className="text-sm text-muted-foreground" data-testid="fork-cards-done">{t('fork.cards.done')}</p>
-        )}
-        {card && (
-          <div className="flex flex-col gap-4">
-            <p className="text-lg font-medium" data-testid="fork-cards-front">{card.entry.title}</p>
-            {revealed
-              ? <p className="text-sm whitespace-pre-wrap border-t pt-3" data-testid="fork-cards-back">{card.back}</p>
-              : (
-                <Button variant="outline" onClick={() => setRevealed(true)} data-testid="fork-cards-reveal">
-                  {t('fork.cards.reveal')}
-                </Button>
-              )}
-            {revealed && (
-              <div className="flex gap-2 justify-center">
-                {GRADES.map(({ grade: value, labelKey, testId }) => (
-                  <Button key={testId} variant="secondary" size="sm" data-testid={testId} onClick={() => { void grade(value) }}>
-                    {t(labelKey)}
-                  </Button>
-                ))}
-              </div>
+    <ForkDialog title={t('fork.cards.title')} size="md" testId="fork-cards-dialog" onClose={onClose}>
+      {queue === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
+      {queue !== null && !card && (
+        <p className="text-sm text-muted-foreground" data-testid="fork-cards-done">{t('fork.cards.done')}</p>
+      )}
+      {card && (
+        <div className="flex flex-col gap-4">
+          <p className="text-lg font-medium" data-testid="fork-cards-front">{card.entry.title}</p>
+          {revealed
+            ? <p className="text-sm whitespace-pre-wrap border-t pt-3" data-testid="fork-cards-back">{card.back}</p>
+            : (
+              <Button variant="outline" onClick={() => setRevealed(true)} data-testid="fork-cards-reveal">
+                {t('fork.cards.reveal')}
+              </Button>
             )}
-            <p className="text-xs text-muted-foreground text-center">{t('fork.cards.remaining', { count: String(remaining) })}</p>
-          </div>
-        )}
-      </DialogContent>
-    </Dialog>
+          {revealed && (
+            <div className="flex gap-2 justify-center">
+              {GRADES.map(({ grade: value, labelKey, testId }) => (
+                <Button key={testId} variant="secondary" size="sm" data-testid={testId} onClick={() => { void grade(value) }}>
+                  {t(labelKey)}
+                </Button>
+              ))}
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground text-center">{t('fork.cards.remaining', { count: String(remaining) })}</p>
+        </div>
+      )}
+    </ForkDialog>
   )
 }

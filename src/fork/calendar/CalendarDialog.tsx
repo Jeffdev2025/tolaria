@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
+import { ForkDialog } from '../components/ForkDialog'
 import { createForkTranslator } from '../locales'
 import { monthGrid, notesByDay, type CalendarCell } from './calendarData'
 
@@ -77,11 +77,7 @@ export function CalendarDialog({ entries, locale, onOpenNote, onClose, today }: 
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-3xl" data-testid="fork-cal-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.calendar.title')}</DialogTitle>
-        </DialogHeader>
+    <ForkDialog title={t('fork.calendar.title')} size="wide" testId="fork-cal-dialog" onClose={onClose}>
         <div className="flex items-center justify-between">
           <Button
             type="button"
@@ -110,7 +106,6 @@ export function CalendarDialog({ entries, locale, onOpenNote, onClose, today }: 
             <DayCell key={cell.date} cell={cell} notes={byDay.get(cell.date) ?? []} onOpen={open} />
           ))}
         </div>
-      </DialogContent>
-    </Dialog>
+    </ForkDialog>
   )
 }

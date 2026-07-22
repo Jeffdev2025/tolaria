@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
+import { ForkDialog } from '../components/ForkDialog'
 import { dailyNoteTitle } from '../dailyNotes'
 import { createForkTranslator } from '../locales'
 import { fetchNoteContent, saveNoteContent, type FetchNoteContent, type SaveNoteContent } from '../vaultContent'
@@ -101,11 +101,7 @@ export function AppendDialog({
   const rows = content === null ? [] : parseStreamLines(content)
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-append-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.append.title')}</DialogTitle>
-        </DialogHeader>
+    <ForkDialog title={t('fork.append.title')} size="xl" testId="fork-append-dialog" onClose={onClose}>
         <div className="flex gap-2">
           <Input
             data-testid="fork-append-input"
@@ -145,7 +141,6 @@ export function AppendDialog({
             </ul>
           </ScrollArea>
         )}
-      </DialogContent>
-    </Dialog>
+    </ForkDialog>
   )
 }

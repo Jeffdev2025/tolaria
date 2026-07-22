@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { ForkDialog } from '../components/ForkDialog'
 import { Input } from '@/components/ui/input'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
@@ -56,21 +56,23 @@ export function TableDialog({ entries, locale, onOpenNote, onClose }: TableDialo
     return sort.direction === 'asc' ? ' ▲' : ' ▼'
   }
 
+  const toolbar = (
+    <div className="flex items-center gap-3">
+      <Input
+        value={filter}
+        onChange={(event: React.ChangeEvent<HTMLInputElement>) => setFilter(event.target.value)}
+        placeholder="Filter…"
+        aria-label="Filter"
+        className="max-w-xs"
+        data-testid="fork-table-filter"
+      />
+      <p className="text-xs text-muted-foreground" data-testid="fork-table-count">{`${shown.length}/${rows.length}`}</p>
+    </div>
+  )
+
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-[90vw] w-[90vw] h-[80vh] flex flex-col" data-testid="fork-table-dialog">
-        <DialogHeader>
-          <DialogTitle>{t(TITLE_KEY)}</DialogTitle>
-        </DialogHeader>
-        <Input
-          value={filter}
-          onChange={(event: React.ChangeEvent<HTMLInputElement>) => setFilter(event.target.value)}
-          placeholder="Filter…"
-          aria-label="Filter"
-          data-testid="fork-table-filter"
-        />
-        <p className="text-xs text-muted-foreground" data-testid="fork-table-count">{`${shown.length}/${rows.length}`}</p>
-        <div className="flex-1 min-h-0 overflow-auto">
+    <ForkDialog title={t(TITLE_KEY)} size="wide" testId="fork-table-dialog" onClose={onClose} toolbar={toolbar}>
+      <div className="flex-1 min-h-0 overflow-auto">
           <table className="w-full text-sm">
             <thead>
               <tr>
@@ -106,7 +108,6 @@ export function TableDialog({ entries, locale, onOpenNote, onClose }: TableDialo
             </tbody>
           </table>
         </div>
-      </DialogContent>
-    </Dialog>
+    </ForkDialog>
   )
 }

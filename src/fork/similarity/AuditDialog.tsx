@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ForkDialog } from '../components/ForkDialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { createForkTranslator } from '../locales'
@@ -79,56 +79,51 @@ export function AuditDialog({ entries, locale, onOpenNote, onClose, fetchContent
   const isClean = report !== null && report.duplicates.length === 0 && report.broken.length === 0
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-audit-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.audit.title')}</DialogTitle>
-        </DialogHeader>
-        {report === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
-        {isClean && <p className="text-sm text-muted-foreground" data-testid="fork-audit-clean">{t('fork.audit.clean')}</p>}
-        {report !== null && !isClean && (
-          <ScrollArea className="flex-1 min-h-0 pr-3">
-            {report.duplicates.length > 0 && (
-              <section className="mb-4">
-                <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t('fork.audit.duplicates')}</h3>
-                <ul>
-                  {report.duplicates.map((pair) => (
-                    <li key={`${pair.a}|${pair.b}`} className="text-sm py-1 px-2 flex items-baseline gap-2">
-                      <button type="button" className="underline-offset-2 hover:underline" onClick={() => open(pair.a)}>
-                        {titleOf(pair.a)}
-                      </button>
-                      <span className="text-muted-foreground">↔</span>
-                      <button type="button" className="underline-offset-2 hover:underline" onClick={() => open(pair.b)}>
-                        {titleOf(pair.b)}
-                      </button>
-                      <span className="text-xs text-muted-foreground ml-auto shrink-0">{Math.round(pair.score * 100)}%</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            {report.broken.length > 0 && (
-              <section className="mb-4">
-                <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t('fork.audit.broken')}</h3>
-                <ul>
-                  {report.broken.map((link) => (
-                    <li key={`${link.notePath}:${link.target}`}>
-                      <button
-                        type="button"
-                        onClick={() => open(link.notePath)}
-                        className="w-full text-left text-sm py-1 px-2 rounded hover:bg-accent flex items-baseline gap-2"
-                      >
-                        <span className="font-mono text-xs">[[{link.target}]]</span>
-                        <span className="text-xs text-muted-foreground ml-auto shrink-0">{titleOf(link.notePath)}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-          </ScrollArea>
-        )}
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t('fork.audit.title')} size="xl" testId="fork-audit-dialog" onClose={onClose}>
+      {report === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
+      {isClean && <p className="text-sm text-muted-foreground" data-testid="fork-audit-clean">{t('fork.audit.clean')}</p>}
+      {report !== null && !isClean && (
+        <ScrollArea className="flex-1 min-h-0 pr-3">
+          {report.duplicates.length > 0 && (
+            <section className="mb-4">
+              <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t('fork.audit.duplicates')}</h3>
+              <ul>
+                {report.duplicates.map((pair) => (
+                  <li key={`${pair.a}|${pair.b}`} className="text-sm py-1 px-2 flex items-baseline gap-2">
+                    <button type="button" className="underline-offset-2 hover:underline" onClick={() => open(pair.a)}>
+                      {titleOf(pair.a)}
+                    </button>
+                    <span className="text-muted-foreground">↔</span>
+                    <button type="button" className="underline-offset-2 hover:underline" onClick={() => open(pair.b)}>
+                      {titleOf(pair.b)}
+                    </button>
+                    <span className="text-xs text-muted-foreground ml-auto shrink-0">{Math.round(pair.score * 100)}%</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {report.broken.length > 0 && (
+            <section className="mb-4">
+              <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t('fork.audit.broken')}</h3>
+              <ul>
+                {report.broken.map((link) => (
+                  <li key={`${link.notePath}:${link.target}`}>
+                    <button
+                      type="button"
+                      onClick={() => open(link.notePath)}
+                      className="w-full text-left text-sm py-1 px-2 rounded hover:bg-accent flex items-baseline gap-2"
+                    >
+                      <span className="font-mono text-xs">[[{link.target}]]</span>
+                      <span className="text-xs text-muted-foreground ml-auto shrink-0">{titleOf(link.notePath)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </ScrollArea>
+      )}
+    </ForkDialog>
   )
 }

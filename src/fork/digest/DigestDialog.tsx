@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ForkDialog } from '../components/ForkDialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { createForkTranslator } from '../locales'
@@ -37,18 +37,13 @@ export function DigestDialog({ entries, locale, onClose, today, copyToClipboard 
   }
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-digest-dialog">
-        <DialogHeader>
-          <DialogTitle>{weeklyDigestTitle(effectiveToday)}</DialogTitle>
-        </DialogHeader>
-        <ScrollArea className="flex-1 min-h-0 pr-3">
-          <pre className="text-xs whitespace-pre-wrap font-mono" data-testid="fork-digest-content">{digest}</pre>
-        </ScrollArea>
-        <Button variant="secondary" onClick={() => { void copy() }} data-testid="fork-digest-copy">
-          {copied ? t('fork.digest.copied') : t('fork.digest.copy')}
-        </Button>
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={weeklyDigestTitle(effectiveToday)} size="xl" testId="fork-digest-dialog" onClose={onClose}>
+      <ScrollArea className="flex-1 min-h-0 pr-3">
+        <pre className="text-xs whitespace-pre-wrap font-mono" data-testid="fork-digest-content">{digest}</pre>
+      </ScrollArea>
+      <Button variant="secondary" onClick={() => { void copy() }} data-testid="fork-digest-copy">
+        {copied ? t('fork.digest.copied') : t('fork.digest.copy')}
+      </Button>
+    </ForkDialog>
   )
 }

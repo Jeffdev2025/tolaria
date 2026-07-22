@@ -1,10 +1,10 @@
 import { useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
+import { ForkDialog } from '../components/ForkDialog'
 import { createForkTranslator } from '../locales'
 import type { NoteDoc } from '../similarity/similarityIndex'
 import { loadVaultContents, type FetchNoteContent } from '../vaultContent'
@@ -93,11 +93,7 @@ export function EvalsDialog({ entries, activePath, locale, onClose, fetchContent
   const summary = results === null ? null : evalSummary(results)
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-evals-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.evals.title')}</DialogTitle>
-        </DialogHeader>
+    <ForkDialog title={t('fork.evals.title')} size="xl" testId="fork-evals-dialog" onClose={onClose}>
         <div className="flex gap-2">
           <Input
             data-testid="fork-evals-question"
@@ -143,7 +139,6 @@ export function EvalsDialog({ entries, activePath, locale, onClose, fetchContent
             </ul>
           </ScrollArea>
         )}
-      </DialogContent>
-    </Dialog>
+    </ForkDialog>
   )
 }

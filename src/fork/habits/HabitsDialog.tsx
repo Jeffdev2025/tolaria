@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
+import { ForkDialog } from '../components/ForkDialog'
 import { dailyNoteTitle, shiftDailyNoteTitle } from '../dailyNotes'
 import { createForkTranslator } from '../locales'
 import { loadVaultContents, type FetchNoteContent } from '../vaultContent'
@@ -56,11 +56,7 @@ export function HabitsDialog({ entries, locale, onClose, fetchContent, today }: 
   const matrix = logs === null ? null : buildHabitMatrix(logs, today ?? dailyNoteTitle(new Date()), DAYS_SHOWN)
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-3xl" data-testid="fork-habits-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.habits.title')}</DialogTitle>
-        </DialogHeader>
+    <ForkDialog title={t('fork.habits.title')} size="wide" testId="fork-habits-dialog" onClose={onClose}>
         {matrix === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
         {matrix !== null && matrix.habits.length === 0 && (
           <p className="text-sm text-muted-foreground" data-testid="fork-habits-empty">{t('fork.habits.empty')}</p>
@@ -98,7 +94,6 @@ export function HabitsDialog({ entries, locale, onClose, fetchContent, today }: 
             </table>
           </div>
         )}
-      </DialogContent>
-    </Dialog>
+    </ForkDialog>
   )
 }

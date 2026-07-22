@@ -46,10 +46,10 @@ function ForkLauncherButton(): React.JSX.Element {
       size="sm"
       data-testid="fork-launcher"
       onClick={() => openForkSurface('home')}
-      title="Fork · Home (⌘K for all fork commands)"
+      title="Fork features — click, or press ⌘K and type a fork command"
       className="fixed bottom-10 left-3 z-40 rounded-full shadow-sm text-xs"
     >
-      ⌘K · Fork
+      ✦ Fork
     </Button>
   )
 }

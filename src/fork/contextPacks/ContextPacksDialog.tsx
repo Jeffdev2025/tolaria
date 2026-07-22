@@ -1,10 +1,10 @@
 import { useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
+import { ForkDialog } from '../components/ForkDialog'
 import { createForkTranslator } from '../locales'
 import { loadVaultContents, type FetchNoteContent } from '../vaultContent'
 import {
@@ -106,11 +106,7 @@ export function ContextPacksDialog({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-packs-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.packs.title')}</DialogTitle>
-        </DialogHeader>
+    <ForkDialog title={t('fork.packs.title')} size="xl" testId="fork-packs-dialog" onClose={onClose}>
         <div className="flex gap-2">
           <Input
             data-testid="fork-packs-new-name"
@@ -133,7 +129,6 @@ export function ContextPacksDialog({
             </ul>
           </ScrollArea>
         )}
-      </DialogContent>
-    </Dialog>
+    </ForkDialog>
   )
 }

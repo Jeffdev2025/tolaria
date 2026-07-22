@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ForkDialog } from '../components/ForkDialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { createForkTranslator, type ForkTranslationKey } from '../locales'
@@ -82,40 +82,35 @@ export function AgentLintDialog({ entries, locale, onOpenNote, onClose, fetchCon
   const isClean = report !== null && report.issues.length === 0
 
   return (
-    <Dialog open onOpenChange={(isOpen) => { if (!isOpen) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-lint-dialog">
-        <DialogHeader>
-          <DialogTitle>{t(TITLE_KEY)}</DialogTitle>
-        </DialogHeader>
-        {report === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
-        {report !== null && (
-          <p className="text-2xl font-semibold" data-testid="fork-lint-score">{report.score}/100</p>
-        )}
-        {isClean && <p className="text-sm text-muted-foreground" data-testid="fork-lint-clean">{t(CLEAN_KEY)}</p>}
-        {report !== null && !isClean && (
-          <ScrollArea className="flex-1 min-h-0 pr-3">
-            {[...groupIssuesByRule(report.issues)].map(([rule, ruleIssues]) => (
-              <section key={rule} className="mb-4" data-testid={`fork-lint-rule-${rule}`}>
-                <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{rule}</h3>
-                <ul>
-                  {ruleIssues.map((issue) => (
-                    <li key={`${issue.notePath}:${issue.detail}`}>
-                      <button
-                        type="button"
-                        onClick={() => open(issue.notePath)}
-                        className="w-full text-left text-sm py-1 px-2 rounded hover:bg-accent flex items-baseline gap-2"
-                      >
-                        <span>{issue.noteTitle}</span>
-                        <span className="text-xs text-muted-foreground ml-auto shrink-0">{issue.detail}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </ScrollArea>
-        )}
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t(TITLE_KEY)} size="xl" testId="fork-lint-dialog" onClose={onClose}>
+      {report === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
+      {report !== null && (
+        <p className="text-2xl font-semibold" data-testid="fork-lint-score">{report.score}/100</p>
+      )}
+      {isClean && <p className="text-sm text-muted-foreground" data-testid="fork-lint-clean">{t(CLEAN_KEY)}</p>}
+      {report !== null && !isClean && (
+        <ScrollArea className="flex-1 min-h-0 pr-3">
+          {[...groupIssuesByRule(report.issues)].map(([rule, ruleIssues]) => (
+            <section key={rule} className="mb-4" data-testid={`fork-lint-rule-${rule}`}>
+              <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{rule}</h3>
+              <ul>
+                {ruleIssues.map((issue) => (
+                  <li key={`${issue.notePath}:${issue.detail}`}>
+                    <button
+                      type="button"
+                      onClick={() => open(issue.notePath)}
+                      className="w-full text-left text-sm py-1 px-2 rounded hover:bg-accent flex items-baseline gap-2"
+                    >
+                      <span>{issue.noteTitle}</span>
+                      <span className="text-xs text-muted-foreground ml-auto shrink-0">{issue.detail}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </ScrollArea>
+      )}
+    </ForkDialog>
   )
 }

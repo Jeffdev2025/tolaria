@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { ForkDialog } from '../components/ForkDialog'
 import type { AppLocale } from '../../lib/i18n'
 import type { VaultEntry } from '../../types'
 import { dailyNoteTitle } from '../dailyNotes'
@@ -83,38 +83,33 @@ export function TasksDialog({ entries, locale, onOpenNote, onClose, fetchContent
   }
 
   return (
-    <Dialog open onOpenChange={(open) => { if (!open) onClose() }}>
-      <DialogContent className="max-w-2xl h-[70vh] flex flex-col" data-testid="fork-tasks-dialog">
-        <DialogHeader>
-          <DialogTitle>{t('fork.tasks.title')}</DialogTitle>
-        </DialogHeader>
-        {buckets === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
-        {isEmpty && <p className="text-sm text-muted-foreground" data-testid="fork-tasks-empty">{t('fork.tasks.empty')}</p>}
-        {buckets !== null && !isEmpty && (
-          <ScrollArea className="flex-1 min-h-0 pr-3">
-            {BUCKETS.map(({ key, labelKey }) => bucketRows(buckets, key).length > 0 && (
-              <section key={key} className="mb-4">
-                <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t(labelKey)}</h3>
-                <ul>
-                  {bucketRows(buckets, key).map((task) => (
-                    <li key={`${task.notePath}:${task.line}`}>
-                      <button
-                        type="button"
-                        onClick={() => openTask(task)}
-                        className="w-full text-left text-sm py-1 px-2 rounded hover:bg-accent flex items-baseline gap-2"
-                      >
-                        <span className="flex-1">{task.text}</span>
-                        {task.due && <span className="text-xs text-muted-foreground shrink-0">{task.due}</span>}
-                        <span className="text-xs text-muted-foreground shrink-0">{task.noteTitle}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
-          </ScrollArea>
-        )}
-      </DialogContent>
-    </Dialog>
+    <ForkDialog title={t('fork.tasks.title')} size="xl" testId="fork-tasks-dialog" onClose={onClose}>
+      {buckets === null && <p className="text-sm text-muted-foreground">{t('fork.tasks.loading')}</p>}
+      {isEmpty && <p className="text-sm text-muted-foreground" data-testid="fork-tasks-empty">{t('fork.tasks.empty')}</p>}
+      {buckets !== null && !isEmpty && (
+        <ScrollArea className="flex-1 min-h-0 pr-3">
+          {BUCKETS.map(({ key, labelKey }) => bucketRows(buckets, key).length > 0 && (
+            <section key={key} className="mb-4">
+              <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t(labelKey)}</h3>
+              <ul>
+                {bucketRows(buckets, key).map((task) => (
+                  <li key={`${task.notePath}:${task.line}`}>
+                    <button
+                      type="button"
+                      onClick={() => openTask(task)}
+                      className="w-full text-left text-sm py-1 px-2 rounded hover:bg-accent flex items-baseline gap-2"
+                    >
+                      <span className="flex-1">{task.text}</span>
+                      {task.due && <span className="text-xs text-muted-foreground shrink-0">{task.due}</span>}
+                      <span className="text-xs text-muted-foreground shrink-0">{task.noteTitle}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </ScrollArea>
+      )}
+    </ForkDialog>
   )
 }
