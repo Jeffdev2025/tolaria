@@ -58,6 +58,13 @@ commands simply stop appearing. Re-add the anchor from the table above.
 | 18 | Pinned notes (`src/fork/pins.ts`) | `pinnedNotes` | done — palette commands, cross-window store |
 | 20 | Template variables (`src/fork/templates/`) | `templateVariables` | done — `{{title}}/{{date}}/{{time}}…` on type templates |
 
+| 16 | Calendar view (`src/fork/calendar/`) | `calendarView` | done — month grid, prev/next, click-to-open |
+| 62 | Agent readability linter (`src/fork/agentLint/`) | `agentLint` | done — score /100, missing-type/broken-link/huge/empty rules |
+| 8 | Weekly digest (`src/fork/digest/`) | `weeklyDigest` | done — created/modified/orphans/stale-projects, copy as markdown |
+| 24 | Habit tracking (`src/fork/habits/`) | `habitTracking` | done — `habit:: value` lines in daily notes, 14-day matrix |
+| 66 | Context packs (`src/fork/contextPacks/`) | `contextPacks` | done — named bundles, clipboard export with token estimate |
+| 60 | Append-and-review (`src/fork/append/`) | `appendStream` | done — timestamped capture into `Stream.md` + review/delete |
+
 All vault-wide surfaces open from the command palette and live in `ForkSurfaces`.
 The `4` semantic-search upgrade path stays TF-IDF for now (`similarityIndex.ts`
 carries the ceiling note); swap in local embeddings without changing call sites.

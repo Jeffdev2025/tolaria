@@ -8,6 +8,12 @@ import { AuditDialog } from './similarity/AuditDialog'
 import { OnThisDayDialog } from './resurface/OnThisDayDialog'
 import { FlashcardsDialog } from './flashcards/FlashcardsDialog'
 import { FindReplaceDialog } from './findReplace/FindReplaceDialog'
+import { CalendarDialog } from './calendar/CalendarDialog'
+import { AgentLintDialog } from './agentLint/AgentLintDialog'
+import { DigestDialog } from './digest/DigestDialog'
+import { ContextPacksDialog } from './contextPacks/ContextPacksDialog'
+import { AppendDialog } from './append/AppendDialog'
+import { HabitsDialog } from './habits/HabitsDialog'
 import { closeForkSurface, forkSurfaceStore } from './surfaces'
 
 /**
@@ -19,9 +25,10 @@ export interface ForkSurfacesProps {
   activePath: string | null
   locale?: AppLocale
   onOpenNote: (entry: VaultEntry) => void
+  onCreateNoteWithTitle: (title: string, type: string) => void
 }
 
-export function ForkSurfaces({ entries, activePath, locale, onOpenNote }: ForkSurfacesProps): React.JSX.Element | null {
+export function ForkSurfaces({ entries, activePath, locale, onOpenNote, onCreateNoteWithTitle }: ForkSurfacesProps): React.JSX.Element | null {
   const surface = useSyncExternalStore(
     forkSurfaceStore.subscribe,
     forkSurfaceStore.getSnapshot,
@@ -43,6 +50,18 @@ export function ForkSurfaces({ entries, activePath, locale, onOpenNote }: ForkSu
       return <FlashcardsDialog entries={entries} locale={locale} onClose={closeForkSurface} />
     case 'findReplace':
       return <FindReplaceDialog entries={entries} locale={locale} onClose={closeForkSurface} />
+    case 'calendar':
+      return <CalendarDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+    case 'agentLint':
+      return <AgentLintDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+    case 'digest':
+      return <DigestDialog entries={entries} locale={locale} onClose={closeForkSurface} />
+    case 'contextPacks':
+      return <ContextPacksDialog entries={entries} activePath={activePath} locale={locale} onClose={closeForkSurface} />
+    case 'append':
+      return <AppendDialog entries={entries} locale={locale} onCreateNoteWithTitle={onCreateNoteWithTitle} onClose={closeForkSurface} />
+    case 'habits':
+      return <HabitsDialog entries={entries} locale={locale} onClose={closeForkSurface} />
     default:
       return null
   }

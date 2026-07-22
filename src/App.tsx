@@ -1859,7 +1859,7 @@ function MainApp({ noteWindowParams }: { noteWindowParams: NoteWindowParams | nu
         ) : null}
         <GitSetupDialog open={gitFeaturesEnabled && shouldShowGitSetupDialog} onInitGit={handleInitGitRepo} onDismiss={dismissGitSetupDialog} onNeverForVault={neverForVaultGitSetupDialog} />
         {/* FORK-ANCHOR:app-fork-surfaces — see FORK.md */}
-        <ForkSurfaces entries={visibleEntries} activePath={notes.activeTabPath} locale={appLocale} onOpenNote={fork.onOpenNote} />
+        <ForkSurfaces entries={visibleEntries} activePath={notes.activeTabPath} locale={appLocale} onOpenNote={fork.onOpenNote} onCreateNoteWithTitle={fork.onCreateNoteWithTitle} />
         {/* /FORK-ANCHOR */}
         <DeleteProgressNotice count={deleteActions.pendingDeleteCount} />
         <Toast message={toastMessage} onDismiss={() => setToastMessage(null)} />

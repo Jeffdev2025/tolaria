@@ -18,6 +18,12 @@ export const FORK_FEATURE_DEFAULTS = {
   flashcards: true,
   pinnedNotes: true,
   templateVariables: true,
+  calendarView: true,
+  agentLint: true,
+  weeklyDigest: true,
+  habitTracking: true,
+  contextPacks: true,
+  appendStream: true,
 } as const
 
 export type ForkFeatureId = keyof typeof FORK_FEATURE_DEFAULTS

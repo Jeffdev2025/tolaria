@@ -37,6 +37,12 @@ const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
   flashcards: 'fork.feature.flashcards',
   pinnedNotes: 'fork.feature.pinnedNotes',
   templateVariables: 'fork.feature.templateVariables',
+  calendarView: 'fork.feature.calendarView',
+  agentLint: 'fork.feature.agentLint',
+  weeklyDigest: 'fork.feature.weeklyDigest',
+  habitTracking: 'fork.feature.habitTracking',
+  contextPacks: 'fork.feature.contextPacks',
+  appendStream: 'fork.feature.appendStream',
 }
 
 type Translate = ReturnType<typeof createForkTranslator>
@@ -115,6 +121,12 @@ const SURFACE_COMMANDS: SurfaceCommandSpec[] = [
   { flag: 'findReplace', surface: 'findReplace', id: 'fork-find-replace-open', labelKey: 'fork.findReplace.open', keywords: ['find', 'replace', 'search', 'regex', 'rename', 'fork'] },
   { flag: 'resurfacing', surface: 'onThisDay', id: 'fork-otd-open', labelKey: 'fork.otd.open', keywords: ['resurface', 'history', 'anniversary', 'past', 'fork'] },
   { flag: 'flashcards', surface: 'flashcards', id: 'fork-cards-open', labelKey: 'fork.cards.open', keywords: ['flashcards', 'review', 'spaced', 'repetition', 'srs', 'fork'] },
+  { flag: 'calendarView', surface: 'calendar', id: 'fork-calendar-open', labelKey: 'fork.calendar.open', keywords: ['calendar', 'month', 'dates', 'timeline', 'fork'] },
+  { flag: 'agentLint', surface: 'agentLint', id: 'fork-lint-open', labelKey: 'fork.lint.open', keywords: ['agent', 'lint', 'readability', 'llms', 'health', 'fork'] },
+  { flag: 'weeklyDigest', surface: 'digest', id: 'fork-digest-open', labelKey: 'fork.digest.open', keywords: ['digest', 'weekly', 'review', 'summary', 'fork'] },
+  { flag: 'habitTracking', surface: 'habits', id: 'fork-habits-open', labelKey: 'fork.habits.open', keywords: ['habits', 'tracker', 'heatmap', 'streak', 'fork'] },
+  { flag: 'contextPacks', surface: 'contextPacks', id: 'fork-packs-open', labelKey: 'fork.packs.open', keywords: ['context', 'pack', 'bundle', 'prompt', 'export', 'fork'] },
+  { flag: 'appendStream', surface: 'append', id: 'fork-append-open', labelKey: 'fork.append.open', keywords: ['append', 'capture', 'stream', 'inbox', 'quick', 'fork'] },
 ]
 
 function buildSurfaceCommands(context: ForkCommandContext, t: Translate): CommandAction[] {
