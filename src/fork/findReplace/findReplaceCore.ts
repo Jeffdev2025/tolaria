@@ -1,6 +1,10 @@
+import { compileSafeUserRegex } from '../../utils/safeRegex'
+
 /**
  * Pure engine for vault-wide find & replace over markdown contents.
  * No I/O — callers load note contents (see `vaultContent.ts`) and persist results.
+ * User patterns compile through upstream's `compileSafeUserRegex`, which caps
+ * length and rejects catastrophic-backtracking patterns (ReDoS).
  */
 
 export interface SearchOptions {
@@ -27,29 +31,21 @@ export const MAX_MATCHES = 2000
 /** Unicode-aware word character (letters, digits, underscore) for whole-word boundaries. */
 const WORD_CHAR = '[\\p{L}\\p{N}_]'
 
-/** Returns true when `query` compiles as a regex with the flags the engine uses. */
+/** Returns true when `query` compiles as a safe regex with the flags the engine uses. */
 export function isValidSearchRegex(query: string): boolean {
-  try {
-    void new RegExp(query, 'gu')
-    return true
-  } catch {
-    return false
-  }
+  return compileSafeUserRegex(query, 'gu').ok
 }
 
 function escapeLiteral(query: string): string {
   return query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
 
-/** Compiles options into a global regex, or null when the user regex is invalid. */
+/** Compiles options into a global regex, or null when the user regex is invalid or unsafe. */
 function buildPattern(options: SearchOptions): RegExp | null {
   const body = options.useRegex ? options.query : escapeLiteral(options.query)
   const source = options.wholeWord ? `(?<!${WORD_CHAR})(?:${body})(?!${WORD_CHAR})` : body
-  try {
-    return new RegExp(source, options.caseSensitive ? 'gu' : 'giu')
-  } catch {
-    return null
-  }
+  const compiled = compileSafeUserRegex(source, options.caseSensitive ? 'gu' : 'giu')
+  return compiled.ok ? compiled.pattern : null
 }
 
 /** Yields non-empty matches, advancing manually past zero-length ones to avoid infinite loops. */

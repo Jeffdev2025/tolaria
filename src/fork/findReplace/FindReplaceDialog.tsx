@@ -233,8 +233,9 @@ export function FindReplaceDialog({
           />
           <div className="flex items-center gap-4">
             {toggles.map((toggle) => (
-              <label key={toggle.testId} className="flex items-center gap-2 text-sm">
+              <label key={toggle.testId} htmlFor={toggle.testId} className="flex items-center gap-2 text-sm">
                 <Checkbox
+                  id={toggle.testId}
                   data-testid={toggle.testId}
                   checked={toggle.checked}
                   onCheckedChange={(checked) => toggle.set(checked === true)}

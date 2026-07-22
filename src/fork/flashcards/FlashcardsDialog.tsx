@@ -40,13 +40,15 @@ function useReviewQueue(entries: readonly VaultEntry[], fetchContent: FetchNoteC
   useEffect(() => {
     let cancelled = false
     async function scan(): Promise<void> {
-      const contents = await loadVaultContents(entries.filter((entry) => !entry.archived), fetchContent)
-      if (!cancelled) setQueue({ cards: dueFlashcards(entries, contents, dailyNoteTitle(new Date())), contents })
+      try {
+        const contents = await loadVaultContents(entries.filter((entry) => !entry.archived), fetchContent)
+        if (!cancelled) setQueue({ cards: dueFlashcards(entries, contents, dailyNoteTitle(new Date())), contents })
+      } catch (error) {
+        console.error('[fork] flashcard scan failed', error)
+        if (!cancelled) setQueue({ cards: [], contents: new Map() })
+      }
     }
-    scan().catch((error: unknown) => {
-      console.error('[fork] flashcard scan failed', error)
-      if (!cancelled) setQueue({ cards: [], contents: new Map() })
-    })
+    void scan()
     return () => { cancelled = true }
   }, [entries, fetchContent])
 

@@ -109,8 +109,8 @@ export function AuditDialog({ entries, locale, onOpenNote, onClose, fetchContent
               <section className="mb-4">
                 <h3 className="text-xs font-semibold uppercase text-muted-foreground mb-1">{t('fork.audit.broken')}</h3>
                 <ul>
-                  {report.broken.map((link, index) => (
-                    <li key={`${link.notePath}:${link.target}:${index}`}>
+                  {report.broken.map((link) => (
+                    <li key={`${link.notePath}:${link.target}`}>
                       <button
                         type="button"
                         onClick={() => open(link.notePath)}
