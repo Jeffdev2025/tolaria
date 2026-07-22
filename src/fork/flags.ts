@@ -11,6 +11,8 @@ export const FORK_FEATURE_DEFAULTS = {
   dailyNotes: true,
   graphView: true,
   globalTasks: true,
+  similarNotes: true,
+  vaultAudit: true,
 } as const
 
 export type ForkFeatureId = keyof typeof FORK_FEATURE_DEFAULTS

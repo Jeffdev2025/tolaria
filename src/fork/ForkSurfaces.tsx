@@ -3,6 +3,8 @@ import type { AppLocale } from '../lib/i18n'
 import type { VaultEntry } from '../types'
 import { GraphDialog } from './graph/GraphDialog'
 import { TasksDialog } from './tasks/TasksDialog'
+import { SimilarDialog } from './similarity/SimilarDialog'
+import { AuditDialog } from './similarity/AuditDialog'
 import { closeForkSurface, forkSurfaceStore } from './surfaces'
 
 /**
@@ -11,11 +13,12 @@ import { closeForkSurface, forkSurfaceStore } from './surfaces'
  */
 export interface ForkSurfacesProps {
   entries: readonly VaultEntry[]
+  activePath: string | null
   locale?: AppLocale
   onOpenNote: (entry: VaultEntry) => void
 }
 
-export function ForkSurfaces({ entries, locale, onOpenNote }: ForkSurfacesProps): React.JSX.Element | null {
+export function ForkSurfaces({ entries, activePath, locale, onOpenNote }: ForkSurfacesProps): React.JSX.Element | null {
   const surface = useSyncExternalStore(
     forkSurfaceStore.subscribe,
     forkSurfaceStore.getSnapshot,
@@ -27,6 +30,10 @@ export function ForkSurfaces({ entries, locale, onOpenNote }: ForkSurfacesProps)
       return <GraphDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
     case 'tasks':
       return <TasksDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+    case 'similar':
+      return <SimilarDialog entries={entries} activePath={activePath} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
+    case 'audit':
+      return <AuditDialog entries={entries} locale={locale} onOpenNote={onOpenNote} onClose={closeForkSurface} />
     default:
       return null
   }

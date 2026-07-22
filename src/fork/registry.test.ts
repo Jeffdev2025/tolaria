@@ -89,6 +89,32 @@ describe('buildForkCommands — daily notes', () => {
   })
 })
 
+describe('buildForkCommands — surfaces', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    forkFlagsStore.replaceSnapshot({})
+  })
+
+  it('exposes graph, tasks and audit commands regardless of the active note', () => {
+    const ids = buildForkCommands(context()).map((command) => command.id)
+    expect(ids).toEqual(expect.arrayContaining(['fork-graph-open', 'fork-tasks-open', 'fork-audit-open']))
+  })
+
+  it('disables similar-notes without an active note and enables it with one', () => {
+    const without = buildForkCommands(context()).find((command) => command.id === 'fork-similar-open')
+    expect(without?.enabled).toBe(false)
+
+    const withNote = buildForkCommands(context({ activeNoteTitle: 'Alpha' })).find((command) => command.id === 'fork-similar-open')
+    expect(withNote?.enabled).toBe(true)
+  })
+
+  it('hides a surface command when its flag is off', () => {
+    forkFlagsStore.replaceSnapshot({ graphView: false })
+    const ids = buildForkCommands(context()).map((command) => command.id)
+    expect(ids).not.toContain('fork-graph-open')
+  })
+})
+
 describe('buildForkCommands — feature flags', () => {
   beforeEach(() => {
     localStorage.clear()

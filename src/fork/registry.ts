@@ -27,6 +27,8 @@ const FORK_FEATURE_LABEL_KEYS: Record<ForkFeatureId, ForkTranslationKey> = {
   dailyNotes: 'fork.feature.dailyNotes',
   graphView: 'fork.feature.graphView',
   globalTasks: 'fork.feature.globalTasks',
+  similarNotes: 'fork.feature.similarNotes',
+  vaultAudit: 'fork.feature.vaultAudit',
 }
 
 type Translate = ReturnType<typeof createForkTranslator>
@@ -88,35 +90,36 @@ function buildDailyNoteCommands(context: ForkCommandContext, t: Translate): Comm
   ]
 }
 
-function buildSurfaceCommands(t: Translate): CommandAction[] {
-  const commands: CommandAction[] = []
-  if (isForkFeatureEnabled('graphView')) {
-    commands.push({
-      id: 'fork-graph-open',
-      label: t('fork.graph.open'),
+interface SurfaceCommandSpec {
+  flag: ForkFeatureId
+  surface: 'graph' | 'tasks' | 'similar' | 'audit'
+  id: string
+  labelKey: ForkTranslationKey
+  keywords: string[]
+  requiresActiveNote?: boolean
+}
+
+const SURFACE_COMMANDS: SurfaceCommandSpec[] = [
+  { flag: 'graphView', surface: 'graph', id: 'fork-graph-open', labelKey: 'fork.graph.open', keywords: ['graph', 'network', 'links', 'visualize', 'fork'] },
+  { flag: 'globalTasks', surface: 'tasks', id: 'fork-tasks-open', labelKey: 'fork.tasks.open', keywords: ['tasks', 'todo', 'checkbox', 'due', 'fork'] },
+  { flag: 'similarNotes', surface: 'similar', id: 'fork-similar-open', labelKey: 'fork.similar.open', keywords: ['similar', 'related', 'suggest', 'links', 'fork'], requiresActiveNote: true },
+  { flag: 'vaultAudit', surface: 'audit', id: 'fork-audit-open', labelKey: 'fork.audit.open', keywords: ['audit', 'duplicates', 'broken', 'links', 'health', 'fork'] },
+]
+
+function buildSurfaceCommands(context: ForkCommandContext, t: Translate): CommandAction[] {
+  return SURFACE_COMMANDS
+    .filter((spec) => isForkFeatureEnabled(spec.flag))
+    .map((spec): CommandAction => ({
+      id: spec.id,
+      label: t(spec.labelKey),
       group: 'View',
-      keywords: ['graph', 'network', 'links', 'visualize', 'fork'],
-      enabled: true,
+      keywords: spec.keywords,
+      enabled: spec.requiresActiveNote ? context.activeNoteTitle !== null : true,
       execute: () => {
-        trackEvent('fork_graph_opened')
-        openForkSurface('graph')
+        trackEvent(`fork_${spec.surface}_opened`)
+        openForkSurface(spec.surface)
       },
-    })
-  }
-  if (isForkFeatureEnabled('globalTasks')) {
-    commands.push({
-      id: 'fork-tasks-open',
-      label: t('fork.tasks.open'),
-      group: 'View',
-      keywords: ['tasks', 'todo', 'checkbox', 'due', 'fork'],
-      enabled: true,
-      execute: () => {
-        trackEvent('fork_tasks_opened')
-        openForkSurface('tasks')
-      },
-    })
-  }
-  return commands
+    }))
 }
 
 function buildFeatureFlagCommands(t: Translate): CommandAction[] {
@@ -135,5 +138,5 @@ function buildFeatureFlagCommands(t: Translate): CommandAction[] {
 
 export function buildForkCommands(context: ForkCommandContext): CommandAction[] {
   const t = createForkTranslator(context.locale)
-  return [...buildDailyNoteCommands(context, t), ...buildSurfaceCommands(t), ...buildFeatureFlagCommands(t)]
+  return [...buildDailyNoteCommands(context, t), ...buildSurfaceCommands(context, t), ...buildFeatureFlagCommands(t)]
 }
