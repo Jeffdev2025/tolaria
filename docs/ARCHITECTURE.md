@@ -114,6 +114,8 @@ Large-vault reproduction and keyboard QA steps live in [LARGE-VAULT-LOADING-QA.m
 
 The registered vault list can act as a mounted-workspace set. `useVaultSwitcher` persists each workspace's installation-local identity (`label`, stable `alias`, color, mount flag) and the default destination for newly created notes in `vaults.json` under Tolaria's app config directory (`$XDG_CONFIG_HOME/com.tolaria.app/`, defaulting to `$HOME/.config/com.tolaria.app/` on Unix platforms). `useVaultLoader` scans every available mounted workspace and annotates each `VaultEntry` with provenance before React consumes the combined graph. The default workspace is the write target for new notes and Type documents; it is not the only active vault when multiple workspaces are enabled.
 
+The status-bar vault menu can open a registered vault as an independent desktop application instance. Ordinary launches still register the single-instance plugin, while an explicit vault-instance launch bypasses it and scopes that process's active vault without changing the shared registry's ordinary startup selection. Packaged macOS builds use Launch Services `open -n` so each vault receives its own Dock tile and Command-Tab entry. Each process's AppKit icon is generated from the bundled light/dark Tolaria icon by recoloring its droplet with the launched or active vault's allowlisted accent color; missing or unsupported colors remain blue. See [ADR-0171](./adr/0171-separate-vault-application-instances.md).
+
 Vault item deep links use the registered vault list as their resolver namespace. `src/utils/deepLinks.ts` builds `tolaria://<vault-slug>/<relative-path-with-extension>` URLs from workspace aliases, labels, and paths, appending a short stable hash when generated slugs would collide. `useDeepLinks` validates incoming links, switches vaults when required, reloads the vault index once for recently changed files, and opens the matching `VaultEntry` through the normal note-selection path.
 
 Saved Views participate in that mounted graph as source-scoped chrome. `useVaultLoader` loads view definitions from every mounted vault, annotates each `ViewFile` with its owning `rootPath` and workspace identity, and keeps sidebar selection/persistence keyed by `(rootPath, filename)` so same-named view files from different vaults stay independent.
@@ -150,7 +152,7 @@ Editor responsiveness is also protected by a synthetic browser benchmark. `pnpm 
 | Additional code grammars | @shikijs/langs | 3.23.0 |
 | Diagram rendering | Mermaid | 11.14.0 |
 | Whiteboard rendering | tldraw | 4.5.10 |
-| Raw editor | CodeMirror 6 + official language packages | Markdown, fenced HTML, YAML, JSON, Python, SQL, JS/TS |
+| Raw editor | CodeMirror 6 + official language packages | Markdown, standalone/fenced HTML, YAML, JSON, Python, SQL, JS/TS |
 | Spreadsheet editor | IronCalc workbook + WASM | 0.5.x |
 | Styling | Tailwind CSS v4 + CSS variables | 4.1.18 |
 | UI primitives | Radix UI + shadcn/ui | - |
@@ -484,16 +486,14 @@ The `WsBridgeChild` state wrapper in `lib.rs` ensures the bridge process is repl
 
 ## Search
 
-Search is keyword-based and keeps a process-local index per vault. `walkdir` refreshes the visible `.md` path set, while unchanged files reuse indexed title/content and only created or metadata-changed files are read again. The index is never written to disk.
+Search is keyword-based, using `walkdir` to scan all `.md` files in the vault directory. No external binary or indexing step required.
 
-- Matches query against file titles, vault-relative paths, and content (case-insensitive)
-- Scores results by explicit match category: exact title, title, path, then body
+- Matches query against file titles and content (case-insensitive)
+- Scores results: title matches ranked higher than content-only matches
 - Extracts contextual snippets around the first match
 - Skips hidden files
 
-The `search_vault` Tauri command refreshes and queries the shared index in a blocking Tokio task, returning absolute and vault-relative paths plus match category and relevance score. Create, edit, rename, delete, Gitignore, and mount changes are detected on the next query.
-
-The global Quick Launcher is a singleton transparent, undecorated `quick-launcher` Tauri webview opened by `tauri-plugin-global-shortcut`. The main window alone owns the global registration, whose default is `Cmd+Option+T` on macOS and `Ctrl+Alt+T` elsewhere. Window creation and reuse are delegated to the native `show_quick_launcher` command: it builds the webview hidden and unfocused, configures both the native window and webview backing surfaces as transparent, disables the native rectangular shadow, and only then reveals and focuses it. Reused launchers have their transparent backing surface reasserted before every reveal. Before the frontend bundle loads, `index.html` detects the launcher route, adds `quick-launcher-native-window`, and overrides its otherwise opaque critical-startup canvas; CSS is therefore responsible only for the rounded panel and diffused shadow, never for correcting native or boot-time opacity. Opening the launcher performs no vault scan: after the user types, its renderer fans `search_vault` out across available, mounted vaults whose installation-local `searchEnabled` preference is on, keys duplicates by vault slug plus relative path, and presents the native results with workspace identity from the in-memory vault registry. Selecting a result emits a validated `tolaria://` URL to the main window, which reuses `useDeepLinks` for vault switching, reload, and note selection even if a best-effort focus/unminimize call fails. Tauri's native run loop hides the launcher immediately on focus loss, independent of renderer state; Escape uses the renderer's key handler and the explicitly granted hide capability. Every non-empty query also remains available as a create-note action, even when search results match; `create_quick_launcher_note` performs root-level slugging, collision selection, boundary validation, and the create-only write atomically in Tauri, while the renderer exposes only the destination vault.
+The `search_vault` Tauri command runs the scan in a blocking Tokio task and returns results sorted by relevance score.
 
 The note-list search field combines client-side scoped filtering with that same command: title, snippet, and visible-property matches resolve immediately, while backend body-content hits use `search_vault` with frontmatter excluded before adding matching paths for the currently visible workspace roots without displaying matched body text in the note row.
 
@@ -560,7 +560,7 @@ Persisted at `~/.config/com.tolaria.app/vaults.json` (reads legacy `com.laputa.a
 }
 ```
 
-Managed by `useVaultSwitcher` hook. Switching vaults resets sidebar and clears the active note.
+Managed by `useVaultSwitcher` hook. Switching vaults resets sidebar and clears the active note. `open_vault_in_new_window` starts an explicitly scoped auxiliary application process; that process loads the requested vault as active while preserving the shared registry's ordinary startup selection when it saves.
 
 ### Vault Config
 
@@ -851,7 +851,7 @@ The vault backend (`src-tauri/src/vault/`) is split into focused submodules:
 
 | Command | Description |
 |---------|-------------|
-| `search_vault` | Incremental indexed keyword search across vault titles, paths, and content |
+| `search_vault` | Keyword search across vault files |
 
 ### Vault Maintenance
 
