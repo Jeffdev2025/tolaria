@@ -221,9 +221,10 @@ proposed → active → superseded
 | [0161](0161-parent-git-workspace-context.md) | Parent Git workspace context | active |
 | [0162](0162-safe-local-import-of-remote-paste-images.md) | Safe local import of remote paste images | active |
 | [0163](0163-agent-owned-model-selection.md) | Agent-owned model discovery and selection | active |
-| [0164](0164-local-cross-vault-quick-launcher-index.md) | Local incremental index for the cross-vault Quick Launcher | active |
 | [0165](0165-window-owned-vault-watchers-and-main-window-git-background-work.md) | Window-owned vault watchers and main-window Git background work | active |
 | [0166](0166-snapshot-first-progressive-vault-startup.md) | Snapshot-first progressive vault startup | active |
 | [0167](0167-non-collapsible-callout-scope.md) | Non-collapsible callout scope | active |
 | [0168](0168-sandboxed-standalone-html-file-previews.md) | Sandboxed standalone HTML file previews | active |
 | [0170](0170-measurable-crash-safe-startup.md) | Measurable, crash-safe startup | active |
+| [0171](0171-separate-vault-application-instances.md) | Separate vault application instances | active |
+| [0172](0172-local-codescene-change-safeguards.md) | Local CodeScene safeguards before commits and direct-to-main pushes | active |
