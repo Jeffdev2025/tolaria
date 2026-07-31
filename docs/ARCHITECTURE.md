@@ -114,6 +114,8 @@ Large-vault reproduction and keyboard QA steps live in [LARGE-VAULT-LOADING-QA.m
 
 The registered vault list can act as a mounted-workspace set. `useVaultSwitcher` persists each workspace's installation-local identity (`label`, stable `alias`, color, mount flag) and the default destination for newly created notes in `vaults.json` under Tolaria's app config directory (`$XDG_CONFIG_HOME/com.tolaria.app/`, defaulting to `$HOME/.config/com.tolaria.app/` on Unix platforms). `useVaultLoader` scans every available mounted workspace and annotates each `VaultEntry` with provenance before React consumes the combined graph. The default workspace is the write target for new notes and Type documents; it is not the only active vault when multiple workspaces are enabled.
 
+The status-bar vault menu can open a registered vault as an independent desktop application instance. Ordinary launches still register the single-instance plugin, while an explicit vault-instance launch bypasses it and scopes that process's active vault without changing the shared registry's ordinary startup selection. Packaged macOS builds use Launch Services `open -n` so each vault receives its own Dock tile and Command-Tab entry. `src/shared/workspaceColorContract.json` is the cross-runtime source for renderer picker keys, launch validation, persisted vault-color normalization, and light/dark native icon tints. Each process's AppKit icon is generated from the bundled Tolaria icon by recoloring its droplet with the launched or active vault's declared native tint; renderer-only `pink` and `gray` colors explicitly fall back to the contract's default blue tint. See [ADR-0171](./adr/0171-separate-vault-application-instances.md).
+
 Vault item deep links use the registered vault list as their resolver namespace. `src/utils/deepLinks.ts` builds `tolaria://<vault-slug>/<relative-path-with-extension>` URLs from workspace aliases, labels, and paths, appending a short stable hash when generated slugs would collide. `useDeepLinks` validates incoming links, switches vaults when required, reloads the vault index once for recently changed files, and opens the matching `VaultEntry` through the normal note-selection path.
 
 Saved Views participate in that mounted graph as source-scoped chrome. `useVaultLoader` loads view definitions from every mounted vault, annotates each `ViewFile` with its owning `rootPath` and workspace identity, and keeps sidebar selection/persistence keyed by `(rootPath, filename)` so same-named view files from different vaults stay independent.
@@ -122,7 +124,7 @@ Git surfaces resolve repository paths explicitly. `useGitRepositories` derives t
 
 Git command launch is also installation-local. The Rust Git module resolves a `GitLaunchConfig` from app settings before spawning Git, defaulting to native `git` while allowing Windows installations to explicitly select WSL2 Git and a distribution. WSL-selected launches go through `wsl.exe --exec git` and translate Windows/WSL UNC vault paths before passing repository paths across the command boundary; Tolaria never silently switches providers based on detection alone.
 
-Renderer git file workflows stay behind `useGitFileWorkflows`. The hook resolves per-note repository paths, queues editor diff requests, opens Pulse history entries including deleted-file previews, and keeps discard/reload handling close to the selected Git surface while `App.tsx` only wires the resulting callbacks into `NoteList`, `PulseView`, and `Editor`.
+Renderer git file workflows stay behind `useGitFileWorkflows`. The hook resolves per-note repository paths, queues editor diff requests, opens Pulse history entries including deleted-file previews, and keeps discard/reload handling close to the selected Git surface while `App.tsx` only wires the resulting callbacks into `NoteList`, `PulseView`, and `Editor`. Note history reloads only when its note, visibility, or explicit refresh generation changes; changing renderer callback identities during an editor-state update does not rerun `git log`, and the native history command executes that blocking process on Tokio's blocking pool.
 
 Cross-workspace note reads and writes keep the disk-first invariant. When an absolute note path is saved or read without an explicit `vaultPath`, the Tauri boundary resolves the deepest registered vault root that contains the path and validates against that root before touching disk. This lets an editor tab opened from a mounted workspace save back to its source repository while preserving the same path-escape protections as active-vault operations.
 
@@ -136,7 +138,7 @@ Rich-editor Markdown boundaries stay on the editor fast path while keeping one o
 
 Rich-editor typing keeps BlockNote's per-transaction work minimal. Tolaria creates BlockNote with animation bookkeeping disabled so the `previousBlockType` extension, which scans the old and new ProseMirror documents on every edit, is not installed. Collapsed-heading rendering attaches its mutation observer and `editor.onChange` subscription only while at least one heading/list section is collapsed, then detaches when the final section expands. Development builds wrap ProseMirror dispatch once per editor view and log `richEditorDispatch` timings for large or slow transactions, giving QA a direct signal for edit-time stutter instead of only note-open speed.
 
-Editor responsiveness is also protected by a synthetic browser benchmark. `pnpm perf:editor` launches an isolated Vite server, injects small and large synthetic Markdown vault entries, opens each note repeatedly, and records medians for editor visibility, first content rendered, full note application, post-open edit frame latency, and development timing logs such as block resolution/application. `.editor-performance-thresholds.json` stores ratcheted local budgets for those medians; `pnpm perf:editor:update` refreshes baselines only when intentionally accepting a new local floor.
+Core perceived latency is protected by a synthetic production-browser benchmark. `pnpm perf` injects deterministic 500-entry startup/note fixtures and a 2,000-entry virtualized-list fixture, discards a warmup, then aggregates five measured runs. Startup phases publish standard `tolaria:<phase>` User Timing marks; note scenarios combine visible editor/content milestones with opt-in note/editor trace durations; list scrolling waits through the destination paint. `.editor-performance-thresholds.json` stores ratcheted median budgets and p90 diagnostics. CircleCI runs the gate in a dedicated browser job, while native `TOLARIA_STARTUP_TRACE=1` remains the richer host-level diagnostic tier. See `docs/PERFORMANCE.md` for the instrumentation audit and baseline policy.
 
 ## Tech Stack
 
@@ -150,7 +152,7 @@ Editor responsiveness is also protected by a synthetic browser benchmark. `pnpm 
 | Additional code grammars | @shikijs/langs | 3.23.0 |
 | Diagram rendering | Mermaid | 11.14.0 |
 | Whiteboard rendering | tldraw | 4.5.10 |
-| Raw editor | CodeMirror 6 + official language packages | Markdown, fenced HTML, YAML, JSON, Python, SQL, JS/TS |
+| Raw editor | CodeMirror 6 + official language packages | Markdown, standalone/fenced HTML, YAML, JSON, Python, SQL, JS/TS |
 | Spreadsheet editor | IronCalc workbook + WASM | 0.5.x |
 | Styling | Tailwind CSS v4 + CSS variables | 4.1.18 |
 | UI primitives | Radix UI + shadcn/ui | - |
@@ -305,7 +307,7 @@ Model capabilities are adapter-owned (ADR-0163). `get_ai_agent_model_catalog` us
 
 Each `stream_ai_agent` call also receives a request-scoped `ai-agent-stream-*` event name. Desktop runs bind that scoped name to any spawned CLI child through `ai_agent_processes.rs`, and `abort_ai_agent_stream` validates the same scoped name before killing the registered child. Renderer stop controls therefore cancel the local subprocess instead of only ignoring stale events, while natural completion and repeated stop requests remain no-ops.
 
-CLI-agent availability intentionally does not depend only on the desktop app's inherited `PATH`. The detectors check the current process path, the user's login shell, and supported local/toolchain install locations such as native `~/.local/bin`, local `~/.claude/local`, Mise/asdf shims, nvm-managed Node installs, npm-global, Homebrew, Windows `%APPDATA%\npm`/pnpm/Scoop shims, Kiro's official `%ProgramFiles%\Kiro-Cli` MSI install, Windows `.exe` launchers, and the macOS Codex app resource path so first-run onboarding works on fresh macOS and Windows installs. App-managed CLI spawns also expand the active vault path before using it as the subprocess working directory, then extend the child process `PATH` with the resolved binary directory plus those common toolchain directories, which lets GUI-launched macOS sessions run Homebrew/npm shims and their `node`-backed MCP subprocesses even when Finder/Dock did not inherit a terminal shell path. Claude Code launches copy a narrow set of exported provider/auth environment variables from the app process or the user's zsh/bash startup files, including Anthropic API/base URL values. OpenCode launches do the same for common provider variables and any `{env:NAME}` placeholders found in OpenCode config files, so company proxy and API-key setups that work in Terminal also work when Tolaria is opened from Finder or Dock. Windows PATH lookup ignores extensionless npm wrappers when a launchable `.cmd`/`.exe` result follows, and npm or Volta `.cmd` shims are not spawned directly; the shared CLI runtime resolves npm shims to their quoted Node script or native executable target and routes Volta shims through `volta run <tool>` so prompt arguments do not hit batch-file argument validation.
+CLI-agent availability intentionally does not depend only on the desktop app's inherited `PATH`. The detectors check the current process path, the user's login shell, and supported local/toolchain install locations such as native `~/.local/bin`, local `~/.claude/local`, Mise/asdf shims, nvm-managed Node installs, npm-global, Homebrew, Windows `%APPDATA%\npm`/pnpm/Scoop shims, Kiro's official `%ProgramFiles%\Kiro-Cli` MSI install, OpenCode Desktop's current `%LOCALAPPDATA%\Programs\@opencode-aidesktop` install root, Windows `.exe` launchers, and the macOS Codex app resource path so first-run onboarding works on fresh macOS and Windows installs. App-managed CLI spawns also expand the active vault path before using it as the subprocess working directory, then extend the child process `PATH` with the resolved binary directory plus those common toolchain directories, which lets GUI-launched macOS sessions run Homebrew/npm shims and their `node`-backed MCP subprocesses even when Finder/Dock did not inherit a terminal shell path. Claude Code launches copy a narrow set of exported provider/auth environment variables from the app process or the user's zsh/bash startup files, including Anthropic API/base URL values. OpenCode launches do the same for common provider variables and any `{env:NAME}` placeholders found in OpenCode config files, so company proxy and API-key setups that work in Terminal also work when Tolaria is opened from Finder or Dock. Windows PATH lookup ignores extensionless npm wrappers when a launchable `.cmd`/`.exe` result follows, and npm or Volta `.cmd` shims are not spawned directly; the shared CLI runtime resolves npm shims to their quoted Node script or native executable target and routes Volta shims through `volta run <tool>` so prompt arguments do not hit batch-file argument validation.
 
 CLI-agent system prompts also include a local Tolaria docs orientation when the bundled docs resource is present. `scripts/build-agent-docs.mjs` generates `src-tauri/resources/agent-docs/` from the public VitePress Markdown sources, including `index.md`, `AGENTS.md`, per-section bundles, `all.md`, `search-index.json`, and generated per-page files. Tauri bundles that folder as `agent-docs/`; `get_agent_docs_path` resolves the installed resource path, with a repository fallback for development, and `getAgentDocsPath()` caches it before each agent run. Agents are instructed to read the active vault's `AGENTS.md` for local conventions and search the bundled docs for Tolaria product behavior.
 
@@ -484,16 +486,14 @@ The `WsBridgeChild` state wrapper in `lib.rs` ensures the bridge process is repl
 
 ## Search
 
-Search is keyword-based and keeps a process-local index per vault. `walkdir` refreshes the visible `.md` path set, while unchanged files reuse indexed title/content and only created or metadata-changed files are read again. The index is never written to disk.
+Search is keyword-based, using `walkdir` to scan all `.md` files in the vault directory. No external binary or indexing step required.
 
-- Matches query against file titles, vault-relative paths, and content (case-insensitive)
-- Scores results by explicit match category: exact title, title, path, then body
+- Matches query against file titles and content (case-insensitive)
+- Scores results: title matches ranked higher than content-only matches
 - Extracts contextual snippets around the first match
 - Skips hidden files
 
-The `search_vault` Tauri command refreshes and queries the shared index in a blocking Tokio task, returning absolute and vault-relative paths plus match category and relevance score. Create, edit, rename, delete, Gitignore, and mount changes are detected on the next query.
-
-The global Quick Launcher is a singleton transparent, undecorated `quick-launcher` Tauri webview opened by `tauri-plugin-global-shortcut`. The main window alone owns the global registration, whose default is `Cmd+Option+T` on macOS and `Ctrl+Alt+T` elsewhere. Window creation and reuse are delegated to the native `show_quick_launcher` command: it builds the webview hidden and unfocused, configures both the native window and webview backing surfaces as transparent, disables the native rectangular shadow, and only then reveals and focuses it. Reused launchers have their transparent backing surface reasserted before every reveal. Before the frontend bundle loads, `index.html` detects the launcher route, adds `quick-launcher-native-window`, and overrides its otherwise opaque critical-startup canvas; CSS is therefore responsible only for the rounded panel and diffused shadow, never for correcting native or boot-time opacity. Opening the launcher performs no vault scan: after the user types, its renderer fans `search_vault` out across available, mounted vaults whose installation-local `searchEnabled` preference is on, keys duplicates by vault slug plus relative path, and presents the native results with workspace identity from the in-memory vault registry. Selecting a result emits a validated `tolaria://` URL to the main window, which reuses `useDeepLinks` for vault switching, reload, and note selection even if a best-effort focus/unminimize call fails. Tauri's native run loop hides the launcher immediately on focus loss, independent of renderer state; Escape uses the renderer's key handler and the explicitly granted hide capability. Every non-empty query also remains available as a create-note action, even when search results match; `create_quick_launcher_note` performs root-level slugging, collision selection, boundary validation, and the create-only write atomically in Tauri, while the renderer exposes only the destination vault.
+The `search_vault` Tauri command runs the scan in a blocking Tokio task and returns results sorted by relevance score.
 
 The note-list search field combines client-side scoped filtering with that same command: title, snippet, and visible-property matches resolve immediately, while backend body-content hits use `search_vault` with frontmatter excluded before adding matching paths for the currently visible workspace roots without displaying matched body text in the note row.
 
@@ -560,7 +560,7 @@ Persisted at `~/.config/com.tolaria.app/vaults.json` (reads legacy `com.laputa.a
 }
 ```
 
-Managed by `useVaultSwitcher` hook. Switching vaults resets sidebar and clears the active note.
+Managed by `useVaultSwitcher` hook. Switching vaults resets sidebar and clears the active note. `open_vault_in_new_window` starts an explicitly scoped auxiliary application process; that process loads the requested vault as active while preserving the shared registry's ordinary startup selection when it saves.
 
 ### Vault Config
 
@@ -599,7 +599,7 @@ After the clone completes, Tolaria removes every configured git remote from the 
 
 ### Remote Clone & Auth Model
 
-Tolaria no longer implements provider-specific OAuth or remote-repository APIs. All remote git work goes through the user's existing system git configuration. Git subprocesses first honor an installation-local `git_path` in `settings.json` when it points at an existing executable. On macOS, they then prefer the user's login-shell `git` and `PATH`, fall back to standard Apple/Homebrew locations such as `/opt/homebrew/bin/git`, `/usr/local/bin/git`, and `/usr/bin/git`, and only then use the inherited `PATH`. This keeps Homebrew/Xcode Git, Git Credential Manager, and `git-credential-osxkeychain` resolving the same way they do in Terminal even when Tolaria is launched from Finder, Dock, or Homebrew Cask.
+Tolaria no longer implements provider-specific OAuth or remote-repository APIs. All remote git work goes through the user's existing system git configuration. Git subprocesses first honor an installation-local `git_path` in `settings.json` when it points at an existing executable. On macOS, they then prefer the user's login-shell `git` and `PATH`, fall back to standard Apple/Homebrew locations such as `/opt/homebrew/bin/git`, `/usr/local/bin/git`, and `/usr/bin/git`, and only then use the inherited `PATH`. This keeps Homebrew/Xcode Git, Git Credential Manager, and `git-credential-osxkeychain` resolving the same way they do in Terminal even when Tolaria is launched from Finder, Dock, or Homebrew Cask. Settings mounts the Git provider controls eagerly, so its native Git and WSL availability probes also use the shared hidden-process launcher; opening Settings on Windows therefore cannot flash a transient console window.
 
 **Flow:**
 1. User opens `CloneVaultModal` from onboarding or the vault menu
@@ -851,7 +851,7 @@ The vault backend (`src-tauri/src/vault/`) is split into focused submodules:
 
 | Command | Description |
 |---------|-------------|
-| `search_vault` | Incremental indexed keyword search across vault titles, paths, and content |
+| `search_vault` | Keyword search across vault files |
 
 ### Vault Maintenance
 
@@ -876,8 +876,8 @@ The vault backend (`src-tauri/src/vault/`) is split into focused submodules:
 | `remove_mcp_tools` | Remove Tolaria's MCP entry from Claude/Antigravity/Cursor/OpenCode/generic config |
 | `check_mcp_status` | Check whether Tolaria's durable MCP entry is registered in Claude/Antigravity/Cursor/OpenCode/generic config |
 | `get_mcp_config_snippet` | Return the exact manual MCP JSON snippet for the active vault |
-| `copy_text_to_clipboard` | Copy setup snippets through the native desktop clipboard command path |
-| `read_text_from_clipboard` | Read current desktop clipboard text for command-driven plain-text paste |
+| `copy_text_to_clipboard` | Copy text through the native desktop clipboard path; macOS forces a UTF-8 locale for `pbcopy` so non-ASCII paths and snippets survive GUI launches |
+| `read_text_from_clipboard` | Read current desktop clipboard text for command-driven plain-text paste; macOS forces the matching UTF-8 `pbpaste` locale |
 | `sync_mcp_bridge_vault` | Sync the desktop WebSocket bridge process to the selected vault, or stop it when no vault is selected |
 
 The desktop MCP WebSocket bridge is intentionally local-only. `mcp-server/ws-bridge.js` binds both bridge ports to loopback, rejects non-loopback clients, accepts browser/Tauri origins only on the UI bridge, and rejects browser-origin requests on the tool bridge so remote pages cannot drive vault tools directly.
@@ -1000,7 +1000,7 @@ Shortcut routing is explicit:
 
 ### Release Pipeline
 
-Every push to `main` triggers `.github/workflows/release.yml`:
+Every qualifying push to `main` triggers the `alpha-release` workflow in `.circleci/config.yml`:
 
 ```
 push to main
@@ -1008,7 +1008,7 @@ push to main
     and a GitHub-sorted tag alpha-vYYYY.M.D-alpha.NNNN
       → use today's UTC date unless the latest stable-vYYYY.M.D tag already uses today
       → if stable already uses today, advance alpha to the next calendar day so semver still increases
-  → build-artifacts job, via `.github/workflows/release-build-artifacts.yml`:
+  → four parameterized CircleCI build jobs fan out in parallel:
       → pnpm install, stamp version, pnpm build, tauri build --target aarch64-apple-darwin --bundles app
       → pnpm install, stamp version, pnpm build, tauri build --target x86_64-apple-darwin --bundles app
       → upload signed Apple Silicon and Intel .app.tar.gz + .sig updater artifacts named Tolaria_<version>_macOS_Silicon and Tolaria_<version>_macOS_Intel
@@ -1023,21 +1023,21 @@ push to main
   → release job:
       → generate alpha-latest.json with darwin-aarch64, darwin-x86_64, Linux, and Windows updater URLs
       → publish GitHub prerelease alpha-vYYYY.M.D-alpha.NNNN named Tolaria Alpha YYYY.M.D.N
-  → pages job:
+  → publish-main-docs job:
       → build VitePress public docs into the GitHub Pages root
       → build static HTML release history page at /releases/
       → publish alpha/latest.json
       → refresh latest.json + latest-canary.json as compatibility aliases to alpha
       → preserve stable/latest.json
-      → deploy to gh-pages
+      → commit the generated site to `gh-pages` for GitHub's managed Pages deployment
 ```
 
-Stable promotions trigger `.github/workflows/release-stable.yml`:
+Stable promotions trigger the `stable-release` workflow in `.circleci/config.yml`:
 
 ```
 push stable-vYYYY.M.D tag
   → version job: validate YYYY.M.D from the tag
-  → build-artifacts job, via `.github/workflows/release-build-artifacts.yml`:
+  → four parameterized CircleCI build jobs fan out in parallel:
       → pnpm install, stamp version, pnpm build, tauri build --target aarch64-apple-darwin
       → pnpm install, stamp version, pnpm build, tauri build --target x86_64-apple-darwin
       → upload signed Apple Silicon and Intel .app.tar.gz + .sig and .dmg artifacts named Tolaria_<version>_macOS_Silicon and Tolaria_<version>_macOS_Intel
@@ -1052,13 +1052,13 @@ push stable-vYYYY.M.D tag
   → release job:
       → generate stable-latest.json with macOS Apple Silicon, macOS Intel, Linux, and Windows updater URLs plus platform-specific manual download URLs
       → publish GitHub release Tolaria YYYY.M.D
-  → pages job:
+  → publish-stable-docs job:
       → build VitePress public docs into the GitHub Pages root
       → build static HTML release history page at /releases/
       → publish stable/latest.json
       → publish stable/download/ and download/ as permanent download pages that keep the browser page visible while the platform installer starts, default Linux visitors to AppImage, require an explicit Windows installer click with managed-device guidance, and expose RPM as a manual Linux option when the stable release includes one
       → preserve alpha/latest.json
-      → deploy to gh-pages
+      → commit the generated site to `gh-pages` for GitHub's managed Pages deployment
 ```
 
 Linux AppImage release jobs use Tauri's stock linuxdeploy AppImage output plugin. `scripts/appimage-launcher-tools.mjs` remains available for local experiments with symlink-safe AppRun patching and fcitx module bundling, but release packaging does not pre-seed that shim because linuxdeploy currently exits before sealing the AppImage when the shim replaces the stock output plugin in Tauri's tools cache.
